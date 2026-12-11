@@ -16,12 +16,18 @@ export function parseHeap(bytes) {
   const half = offset => view.getUint16(at(HEAP_CONTROL + offset), true);
   const used = half(216), total = half(218);
   const blocks = [];
-  let freeBits = 0;
+  let freeBits = 0, largestFreeRun = 0;
   for (const [from, to] of HEAP_RANGES) {
+    let run = 0;
     for (let block = from / BLOCK; block < to / BLOCK; block++) {
       const free = Boolean(word((block >> 5) * 4) & (1 << (block & 31)));
       blocks.push({ address: block * BLOCK, free });
-      if (free) freeBits++;
+      if (free) {
+        freeBits++;
+        largestFreeRun = Math.max(largestFreeRun, ++run);
+      } else {
+        run = 0;
+      }
     }
   }
   const checks = {
@@ -29,5 +35,6 @@ export function parseHeap(bytes) {
     total: total === 527,
     bitmapAgrees: total - used === freeBits,
   };
-  return { used, total, freeBlocks: total - used, freeBytes: (total - used) * BLOCK, freeBits, blocks, checks };
+  return { used, total, freeBlocks: total - used, freeBytes: (total - used) * BLOCK,
+    largestFreeRunBytes: largestFreeRun * BLOCK, freeBits, blocks, checks };
 }

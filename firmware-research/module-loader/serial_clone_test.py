@@ -39,6 +39,7 @@ class Radio:
 
     def __init__(self, port):
         self.port = port
+        self.has_checksum = None
 
     def read_exact(self, n, timeout=2.0):
         out = bytearray()
@@ -55,6 +56,7 @@ class Radio:
             raise RuntimeError(f"{what}: expected ACK 06, got {got.hex()}")
 
     def enter(self):
+        self.has_checksum = None
         self.port.write(MAGIC)
         self.expect_ack("handshake")
         self.port.write(b"\x02")
@@ -82,10 +84,17 @@ class Radio:
         if head != bytes([0x57, address >> 8, address & 255, BLOCK]):
             raise RuntimeError(f"bad read header at 0x{address:04x}: {head.hex()}")
         data = self.read_exact(BLOCK)
-        try:
-            self.read_exact(1, 0.15)           # the firmware's checksum byte, if it sends one
-        except TimeoutError:
-            pass
+        if self.has_checksum is not False:
+            try:
+                checksum = self.read_exact(1, 0.15 if self.has_checksum is None else 2.0)
+            except TimeoutError:
+                if self.has_checksum:
+                    raise
+                self.has_checksum = False
+            else:
+                self.has_checksum = True
+                if checksum[0] != sum(data) & 255:
+                    raise RuntimeError(f"bad read checksum at 0x{address:04x}")
         return data
 
     def write_block(self, address, data):

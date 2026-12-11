@@ -66,6 +66,7 @@ APRS modem uses its own recovery procedure. [TD-H9 recovery guide](https://h9too
 
 - [Build your first app with AI](wiki/development/Contributor-Quick-Start.md) walks through making and trying a Toolbox app with a coding tool.
 - [Module loader and apps](firmware-research/module-loader/README.md) contains the Toolbox sources and build instructions.
+- [H9 CLI](firmware-research/screenshot/README.md) captures screenshots over USB with the bench firmware and retains the Bluetooth RAM probe commands.
 - [Firmware research](firmware-research/README.md) contains the analysis, replacement-source work, USB flasher, and HID recovery tools.
 - [VFO control discovery](prototypes/vfo-control/README.md) contains the Bluetooth remote-control experiment and hardware observations.
 - [Doom for the TD-H9](https://h9toolbox.com/doom/) uses separate experimental firmware to run Freedoom’s first level.

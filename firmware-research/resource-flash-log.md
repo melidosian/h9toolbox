@@ -6685,3 +6685,31 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   from stock USB to Bluetooth. A mismatched mode and a concurrent radio
   settings edit each blocked all writes. Physical radio verification
   remains pending.
+
+## 2026-12-11 Screenshot and RAM probe CLI
+
+- Restored the Bluetooth scan, live RAM dump and offline heap report from
+  the local RAM probe. Live dumps still use the hardware-verified
+  `s2-ram` main firmware. The screenshot command has a separate USB CDC
+  service on a bench build based on RC15 Full without the modem updater.
+- The display mirror intercepts the stock SPI1 submit at `0x01E4BEC4` and
+  uses the same path for the shared Toolbox SPI helper at `0x01E852AC`.
+  The stock GPIO-bank routine for pin 18 supplies the command/data bit.
+  The new code tracks panel address windows and 16-bit pixel writes. The
+  packed 15-color mirror uses zero to track unpainted pixels and uses
+  `0x27000–0x2987F`, lowering the RC15 heap limit by 10,368 bytes. The
+  older idle heap readings motivated keeping this reservation near 10 KiB.
+- USB clone reads begin at `0x3F60`, consume 32 bytes at a time at
+  `0x3F80` and verify coverage, generation and cursor at `0x3FA0`.
+  The clone hook identifies the CDC ops table by state `0x12038` and
+  transport kind 1. The app-storage bank selectors at
+  `0x4000–0x7FFF` and the existing channel labels at `0x3F00–0x3F5F`
+  keep their previous handlers. The CLI sends reads and clone handshake
+  frames. It saves the PNG to the host.
+- The screenshot code occupies the unused modem staging window at
+  app+`0xA6940`. The build compares the RC15 pair hashes and verifies that
+  the entire window is empty. It retains the original no-modem far
+  payload. The LCD hook replays the displaced stock instructions. Host tests
+  cover split LCD transfers, pixel coverage, resets, fragmented USB
+  replies, frame changes, cursor mismatch and PNG integrity. Boot, display
+  timing and USB capture still need a physical TD-H9 check.

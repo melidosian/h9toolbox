@@ -29,6 +29,7 @@ test('a freshly set-up stock heap reads as 0 of 527 blocks used, all checks pass
   assert.equal(heap.used, 0);
   assert.equal(heap.total, 527);
   assert.equal(heap.freeBytes, 527 * 128);
+  assert.equal(heap.largestFreeRunBytes, 436 * 128);  // the gap between banks cannot be allocated
   assert.deepEqual(heap.checks, { bounds: true, total: true, bitmapAgrees: true });
   assert.equal(heap.blocks.length, 527);
 });
@@ -40,6 +41,7 @@ test('allocations show as used blocks and the counter must agree with the bitmap
   const heap = parseHeap(ram);
   assert.equal(heap.used, 3);
   assert.equal(heap.freeBytes, 524 * 128);
+  assert.equal(heap.largestFreeRunBytes, 434 * 128);
   assert.equal(heap.checks.bitmapAgrees, true);
   assert.deepEqual(heap.blocks.filter(b => !b.free).map(b => b.address), [0x1e500, 0x1e580, 0x2d200]);
   view.setUint16(HEAP_CONTROL - HEAP_READ_START + 216, 9, true);
