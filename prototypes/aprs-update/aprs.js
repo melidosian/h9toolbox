@@ -1,11 +1,20 @@
 import { flashAprs, IMAGE_SIZE, IMAGES, isAprsRadio, RADIO_FILTER, STOCK_URL, verifyImage } from './protocol.mjs';
 
-const ids = ['prepare', 'stockFile', 'saveStock', 'imageState', 'deviceState',
+const ids = ['prepare', 'stockFile', 'saveStock', 'imageState', 'deviceState', 'usbHelp', 'usbUnavailable',
   'connect', 'target', 'confirmMode', 'flash', 'saveJournal', 'progress', 'progressText', 'status'];
 const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const platform = navigator.userAgentData?.platform || navigator.platform;
 const macOS = /^mac/i.test(platform);
-const serial = macOS ? null : navigator.serial;
+const policy = document.permissionsPolicy ?? document.featurePolicy;
+let usbBlock = '';
+if (macOS) {
+  usbBlock = 'Modem writes are disabled on macOS, including Chrome. Earlier Mac transfers left the APRS modem unable to boot. Use desktop Chrome or Edge on Windows for a direct USB modem update.';
+} else if (!window.isSecureContext) {
+  usbBlock = 'Open this updater over HTTPS to use the USB port picker.';
+} else if (typeof navigator.serial?.requestPort !== 'function' || policy?.allowsFeature?.('serial') === false) {
+  usbBlock = 'USB serial is unavailable in this window. Open this page directly in desktop Chrome or Edge on Windows. If it is still disabled, use the Windows command-line instructions above.';
+}
+const serial = usbBlock ? null : navigator.serial;
 const images = {};
 let port = null;
 let busy = false;
@@ -25,7 +34,8 @@ function render() {
   ui.confirmMode.disabled = busy || !ready();
   ui.flash.disabled = busy || !ready() || !ui.confirmMode.checked;
   ui.saveJournal.disabled = busy || !journal.length;
-  ui.deviceState.textContent = writing ? 'Writing via USB-C' : port ? 'USB port selected' : 'Disconnected';
+  ui.deviceState.textContent = writing ? 'Writing via USB-C' : port ? 'USB port selected'
+    : serial ? 'Disconnected' : 'USB unavailable';
   if (images.stock || images.packet) {
     ui.imageState.textContent = `${images.packet ? 'Packet fix verified.' : 'Packet fix pending.'} ${images.stock ? 'Stock recovery image verified.' : 'Stock recovery image required.'}`;
   }
@@ -161,6 +171,6 @@ window.addEventListener('beforeunload', event => {
   }
 });
 
-if (macOS) status('You can save the stock recovery file on this Mac. For USB writing, open this page on a Windows computer.');
-else if (!serial) status('USB-C access requires desktop Chrome or Edge over HTTPS.');
+ui.usbHelp.textContent = usbBlock;
+ui.usbUnavailable.hidden = !usbBlock;
 render();

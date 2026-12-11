@@ -66,7 +66,11 @@
           <li>Hold the side <strong>PTT</strong> button and the keypad <strong>7</strong> together. Turn the radio on while holding both. Release them when the radio shows <strong>APRS Update</strong>.</li>
           <li>Click <strong>Select USB port</strong>. Select the radio in the browser’s list and click <strong>Connect</strong>. It may be listed as a USB serial device.</li>
         </ol>
-        <div class="controls"><button type="button" class="button primary-button" id="connect" disabled>Select USB port</button></div>
+        <div class="controls"><button type="button" class="button primary-button" id="connect" aria-describedby="usbHelp" disabled>Select USB port</button></div>
+        <div id="usbUnavailable" hidden>
+          <p id="usbHelp" role="status" class="aprs-copy"></p>
+          <p class="aprs-copy">For screenshot testing, install v0.1.11 through the <a href="../firmware-update/">main firmware installer</a>.</p>
+        </div>
         <details class="aprs-help">
           <summary>Nothing in the USB list?</summary>
           <p class="aprs-copy">Close other radio programs and flasher tabs. Try a cable you have used for file transfers, plug it directly into the computer, and repeat step 2.</p>
@@ -108,6 +112,6 @@
     </main>
     <footer><div class="footer-links">H9 Toolbox <span>Independent software · <a href="https://github.com/melidosian/h9toolbox">Source on GitHub</a></span></div></footer>
   </div>
-  <script type="module" src="./aprs.js"></script>
+  <script type="module" src="./aprs.js?v=20261211usb"></script>
 </body>
 </html>
