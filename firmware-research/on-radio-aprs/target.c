@@ -1,7 +1,9 @@
 #include "update.h"
 #include "stage-config.h"
 
-#ifndef APRS_IMAGE_PART_1_ADDRESS
+#ifdef APRS_RESOURCE_IMAGE
+#include "resource_image.h"
+#elif !defined(APRS_IMAGE_PART_1_ADDRESS)
 #define aprs_image_crc32(image) aprs_crc32(image, APRS_IMAGE_SIZE)
 #endif
 
@@ -127,7 +129,17 @@ void aprs_stage_entry(void)
         status("MODEM UNAVAILABLE", "Press Back");
         return;
     }
+#ifdef APRS_RESOURCE_IMAGE
+    struct aprs_resource_image resource;
+    if (!h9_resource_init() || !aprs_resource_open(&resource)) {
+        UPDATE_MODE = MODE_BAD_STAGE;
+        status("MODEM IMAGE MISSING", "Use App Manager");
+        return;
+    }
+    const uint8_t *image = (const uint8_t *)&resource;
+#else
     const uint8_t *image = (const uint8_t *)(uintptr_t)APRS_STAGE_IMAGE;
+#endif
     if (aprs_image_crc32(image) != APRS_STAGE_CRC32) {
         UPDATE_MODE = MODE_BAD_STAGE;
         status("STAGED IMAGE BAD", "Press Back");

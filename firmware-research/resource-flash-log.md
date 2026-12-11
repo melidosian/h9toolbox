@@ -6736,3 +6736,25 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   transfers previously acknowledged every block yet left the modem unable
   to boot. Old setup links to RC15 show the current installer with modem
   setup expanded.
+
+### Mac modem setup without downgrading from v0.1.11
+
+- The stock APRS update screen runs before the normal modem launch and
+  before the SPI2 setup at CPU `0x01E8859C`. The new resource-based trial
+  replays the stock flash chip-select and SPI2 initialization when the
+  user enters the updater. It uses the raw NOR reader at `0x01E4FF22`
+  before the stock partition-ready flag is initialized.
+- The modem image is split across `.MODEM A`, `.MODEM B`, and
+  `.MODEM C` in the existing verified App Manager bundle. The keypad
+  updater checks its directory CRC, completion marker, table bounds,
+  fragment identities and the full pinned modem CRC before writes.
+  It streams from the resource chip and keeps the existing 136-block
+  acknowledged UART transfer and V1.0.15X boot verification. The data
+  files can be removed from App Manager afterward.
+- The Full trial adds 2,298 bytes of code in the free far window at
+  `0xF8C10` and reserves the existing 256-byte updater state below the
+  screenshot buffer. Host tests reconstructed every modem byte from the
+  App Manager layout, checked all UART messages, and rejected incomplete
+  directories, duplicate entries, out-of-bounds data, and changed image
+  bytes. SPI setup during the PTT+7 boot path and actual modem update
+  remain to be verified on a physical TD-H9.

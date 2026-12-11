@@ -81,18 +81,23 @@ def inline(source: str) -> bytes:
 
 
 def compile_stage(output: Path, image: bytes, state: int, *, entry=STAGE_XIP,
-                  image_offset=IMAGE_OFFSET, split=()) -> bytes:
+                  image_offset=IMAGE_OFFSET, split=(), resource_image=False) -> bytes:
     relative = output.relative_to(ROOT)
     (output / "stage-config.h").write_text(
         f"#define APRS_UPDATE_STATE {state:#x}u\n"
         f"#define APRS_STAGE_IMAGE 0x{entry + image_offset:08x}u\n"
         f'#define APRS_MODEM_VERSION "{MODEM_VERSION}"\n'
         f"#define APRS_STAGE_CRC32 0x{crc32(image):08x}u\n"
+        + ("#define APRS_RESOURCE_IMAGE 1\n" if resource_image else "")
         + "".join(f"#define APRS_IMAGE_PART_{i}_ADDRESS {address:#x}u\n"
                   f"#define APRS_IMAGE_PART_{i}_SIZE {size}u\n"
                   for i, (address, size) in enumerate(split, 1)))
     objects = []
-    for source in (ROOT / "update.c", ROOT / "target.c"):
+    sources = ["update.c", "target.c"]
+    if resource_image:
+        sources.extend(("resource_image.c", "resource_target.c"))
+    for name in sources:
+        source = ROOT / name
         obj = relative / f"{source.stem}.o"
         subprocess.run([str(RESEARCH / "toolchain" / "h9cc"), "clang", *C_FLAGS,
                         "-I", str(relative), "-c", source.name, "-o", str(obj)], cwd=ROOT, check=True)

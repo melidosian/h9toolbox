@@ -12,7 +12,26 @@ uint32_t aprs_crc32(const uint8_t *data, size_t size)
     return ~crc;
 }
 
-#ifdef APRS_IMAGE_PART_1_ADDRESS
+#ifdef APRS_RESOURCE_IMAGE
+#include "resource_image.h"
+
+uint32_t aprs_image_crc32(const uint8_t *image)
+{
+    _Alignas(4) uint8_t block[APRS_BLOCK_SIZE];
+    uint32_t crc = UINT32_MAX;
+    for (unsigned offset = 0; offset < APRS_IMAGE_SIZE; offset += APRS_BLOCK_SIZE) {
+        unsigned length = APRS_IMAGE_SIZE - offset;
+        if (length > sizeof(block)) length = sizeof(block);
+        aprs_resource_read((const struct aprs_resource_image *)image, offset, block, length);
+        for (unsigned i = 0; i < length; ++i) {
+            crc ^= block[i];
+            for (unsigned bit = 0; bit < 8; ++bit)
+                crc = (crc >> 1) ^ ((crc & 1) ? UINT32_C(0xedb88320) : 0);
+        }
+    }
+    return ~crc;
+}
+#elif defined(APRS_IMAGE_PART_1_ADDRESS)
 static uint8_t image_byte(const uint8_t *tail, unsigned offset)
 {
     if (offset < APRS_IMAGE_PART_1_SIZE)
@@ -79,6 +98,9 @@ enum aprs_result aprs_program(const uint8_t *image, uint32_t checksum, aprs_tran
     if (aprs_image_crc32(image) != checksum)
         return APRS_BAD_IMAGE;
 
+#ifdef APRS_RESOURCE_IMAGE
+    _Alignas(4)
+#endif
     uint8_t payload[4 + APRS_BLOCK_SIZE];
     for (unsigned offset = 0; offset < APRS_IMAGE_SIZE; offset += APRS_BLOCK_SIZE) {
         const unsigned remaining = APRS_IMAGE_SIZE - offset;
@@ -87,8 +109,12 @@ enum aprs_result aprs_program(const uint8_t *image, uint32_t checksum, aprs_tran
         payload[1] = (uint8_t)(offset >> 16);
         payload[2] = (uint8_t)(offset >> 8);
         payload[3] = (uint8_t)offset;
+#ifdef APRS_RESOURCE_IMAGE
+        aprs_resource_read((const struct aprs_resource_image *)image, offset, payload + 4, count);
+#else
         for (unsigned i = 0; i < count; ++i)
             payload[4 + i] = image_byte(image, offset + i);
+#endif
         if (!transact(APRS_WRITE, 4 + count, payload))
             return APRS_BLOCK_TIMEOUT;
     }
