@@ -6685,3 +6685,44 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   from stock USB to Bluetooth. A mismatched mode and a concurrent radio
   settings edit each blocked all writes. Physical radio verification
   remains pending.
+### Toolbox Control: frequency over KISS (2026-12-05)
+
+- KISS command `0x0F` GET/SET now carries one side's whole VFO: RX, TX, both
+  tones, direction and the shift word. Frequencies and the offset are 4-byte
+  little-endian BCD in 10 Hz units, matching partition 4 `0xCB0`, and tones
+  keep the radio's 2-byte code.
+- A SET reuses the scanner's save recipe
+  (`menu-replacement/radio_scan.c` `save_result`) instead of writing RAM:
+  record at `0x1950 + 16*side`, mode bits 0-1 of `0xCA2 + side` cleared to
+  force VFO mode, shift at `0xCB0 + 4*side`, read back each write, restore the
+  original on any mismatch, then `0x01E58E3E(0)` and `0x01E53306(0)`.
+- Refusals: `81` bad side, `82` bad frequency, `83` bad tone (its family and
+  range, not the radio's exact code list), `84` bad direction or offset, `85`
+  PIN not unlocked, `86` write or verify failed, `87` satellite tracker armed
+  (`0x2B8B4` holds the resource magic).
+- Static only: `h9_ble_att_write` already drops bytes in programming mode and
+  the module menu dispatches with `radio_idle = 0`, so a SET cannot apply from
+  either place and needs no new busy reply.
+- Host tests added: `ble-kiss/test_control_protocol.c` (parse, validation,
+  tone families, PIN gating, every code, full queue retry), `test_native.c`
+  through the real dispatcher with a stubbed partition 4, and `test_stream.c`
+  for the `0x0F` limits. `test_build.py`, the module suite and the node tests
+  pass.
+- Measured on the full Toolbox bench build (dev feature set, `--resident-tx`):
+  the module links at app+`0xA3000` and is 6,652 bytes in the 8,616-byte
+  region `0xA3000`-`0xA51A8`. The unified menu draws the manual images from
+  its own lossless copies, so the stock GMRS QR image there is free, and the
+  S2 resource service starts at `0xA51A8`. The menu's pinned calls still land
+  on the old entry table, so `0xA5510`, `0xA5514` and `0xA5518` each hold a
+  four-byte jump to `0xA3000`, `0xA3004` and `0xA3008`. The original 5,168-byte
+  window at `0xA5510` is no longer used by the module.
+- The modem staging block stays a fixed reservation: the build zeroes
+  `0xA6940`-`0xA6F00` and reports `ble_kiss.modem_spill` as `0xa6940`, 1,472,
+  which is what `combine_rc4.py` checks. Staging the updater onto the Full and
+  Ham base pairs (the Ham pair rebuilt with `--no-33cm`) reconstructed the same
+  modem image in both, SHA-256
+  `fe2872db934e7f45965238cf2306f3ccad26a338f7e56fb67291191eaf9e1430`, the RC15
+  modem image, and the round-trip check in the combiner passed.
+- Not flashed: the image builds and the package hashes verify, but neither the
+  record recipe nor the retune has run on a radio, and the bench checklist in
+  `kiss-tnc/toolbox-control.md` has not been run.
