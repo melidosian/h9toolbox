@@ -1,5 +1,10 @@
 # Changelog
 
+## H9 Toolbox Firmware v0.1.12-rc.1
+
+- First-time APRS modem setup continues from the firmware installer into App Manager. Stage the modem files in one action and use **PTT + 7** on the radio to apply them. Remove the files afterward to reclaim the app space.
+- App Manager supports staging from a Mac with the radio running normally. The H9 handles the modem write over its internal UART. Physical-radio validation is pending.
+
 ## H9 Toolbox Firmware v0.1.11
 
 - The H9 CLI captures the radio display over USB-C as a 160 × 128 PNG. Screenshot support is built into all installer presets.

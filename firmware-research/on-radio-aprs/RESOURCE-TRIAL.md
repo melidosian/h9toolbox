@@ -1,16 +1,14 @@
 # APRS modem update from a Mac
 
-This v0.1.11 test build adds a keypad updater that reads the modem payload
-from the App Manager slot. It keeps the v0.1.11 features, including USB
-screenshots. It runs the update on the H9 over its internal UART. The Mac
-is only used to install the test build and upload three removable files.
+H9 Toolbox v0.1.12-rc.1 adds a keypad updater that reads the modem payload
+from the App Manager slot and writes it over the H9's internal UART. The
+Mac installs the firmware and stages the temporary modem files.
 
 ## Install and stage
 
-1. Install the v0.1.11 modem test build from its browser installer using
-   desktop Chrome and **PTT + 2**. Start the radio normally after verification.
-2. In App Manager, connect to the radio. Choose **Add from file…** and select
-   `modem-a.h9mod`, `modem-b.h9mod`, and `modem-c.h9mod` together. Choose
+1. Install v0.1.12-rc.1 using desktop Chrome and **PTT + 2**.
+   Start the radio normally after verification.
+2. In App Manager, connect to the radio and select **Add modem update**. Choose
    **Write to radio** and wait for verification. The files hold the modem
    image in the existing app slot alongside your installed apps.
 3. Disconnect USB and turn the H9 off. Hold **PTT + 7** while turning it on.
@@ -18,7 +16,7 @@ is only used to install the test build and upload three removable files.
    the files. At **APRS STAGE READY**, **Menu** writes the update and
    **Back** cancels. Wait for **APRS BOOT VERIFIED**. After normal power-on,
    check **APRS Info** for **V1.0.15X**.
-4. After verifying the version, remove the three `.MODEM` entries in App
+4. After verifying the version, choose **Remove modem files** in App
    Manager and use **Write to radio**. This frees their app storage. The
    main firmware can stay installed and the modem retains its update.
 

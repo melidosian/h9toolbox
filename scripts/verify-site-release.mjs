@@ -42,6 +42,7 @@ for (const quickControls of [true, false]) {
       variants.delete(build.id);
       assert.deepEqual([row.quickControls, row.band33cm, row.includeModem], [quickControls, band33cm, includeModem], build.id);
       for (const key of ['packageSha256', 'imageSha256', 'farSha256']) assert.equal(build[key], row[key], build.id);
+      assert.equal(Boolean(build.resourceModem), Boolean(row.resourceModem), build.id);
       verifyFile(join('dist/firmware-update', build.file), build.packageSha256);
       verifyFile(join('dist/firmware-update', build.farFile), build.farSha256);
     }

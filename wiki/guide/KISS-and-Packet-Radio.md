@@ -12,12 +12,14 @@ Install the current H9 Toolbox firmware. If **APRS Info** shows
 **V1.0.15X** or you already installed the Windows packet fix, the modem
 is ready for KISS. [Firmware installer](Firmware-Installer.md)
 
-To update an older modem, leave H9 Toolbox installed. Connect USB to a
-Windows computer, hold **PTT + 7** while powering on, and release the keys
-at **APRS Update**. Follow the Windows update procedure and confirm the
-modem responds in **APRS Info** after normal power-on. The Windows packet
-fix and the original modem image both display **V1.0.15**. Check packet
-reception to verify the fix. [Windows modem update](../../firmware-research/kiss-tnc/README.md#aprs-modem)
+1. Install **v0.1.12-rc.1** and continue to App Manager. Connect the radio
+   in normal mode, select **Add modem update**, then **Write to radio**.
+2. After verification, unplug USB and power off. Hold **PTT + 7** while
+   powering on. At **APRS Update**, release the keys and press **Menu**.
+   At **APRS STAGE READY**, press **Menu** to write or **Back** to cancel.
+3. After **APRS BOOT VERIFIED**, restart normally and verify **V1.0.15X**
+   in APRS Info. Reconnect in App Manager. Choose **Remove modem files**
+   and **Write to radio** to free the temporary app storage.
 
 ## Connect directly over Bluetooth LE
 

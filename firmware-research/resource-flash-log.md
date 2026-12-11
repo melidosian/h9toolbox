@@ -6758,3 +6758,10 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   directories, duplicate entries, out-of-bounds data, and changed image
   bytes. SPI setup during the PTT+7 boot path and actual modem update
   remain to be verified on a physical TD-H9.
+
+- Packaged the resource-backed modem updater as v0.1.12-rc.1 for all four
+  installer variants. The main installer opens the matching App Manager
+  onboarding panel. One add or remove action stages the three verified
+  modem modules together. The former browser modem-update URL redirects
+  to App Manager. The standalone Windows command line remains the
+  hardware-verified direct write and recovery path.

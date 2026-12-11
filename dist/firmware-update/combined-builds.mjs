@@ -314,6 +314,32 @@ const v011Builds = {
     farSha256: 'a3d7fe69345d7b7fb3bdafdb0d566c142d43271d6629bec89bbdee97b6e87668',
   },
 };
+const v012Rc1Builds = {
+  "": {
+    "packageSha256": "b4d7fd3c3a75ca9271d79ffecdcd84a9b5a2fb519b39571919a73847b42d6c6d",
+    "imageSha256": "60cd2d5de214f194cf3b37bdc913c709fac70a8cdfb5108c9fc0a7ef4acdee9e",
+    "farSha256": "5d243c58bd880bf2bd07f1b578840f3eab47d14333e50131e142b246f069826c",
+    "resourceModem": true
+  },
+  "-no-33cm": {
+    "packageSha256": "7ebf2f6f9f0e60841114ccb7a6201ad17a6f6ef48a3029d9b6bc278daef115ac",
+    "imageSha256": "9af0bcc766013600612081028965e9c818f5e3a9703370c3156d0d62e0ee438d",
+    "farSha256": "a1fc9e1df64bda4515d45c3e96a0cc465156a9dd3a3bc21bb949c9fe5574fc54",
+    "resourceModem": true
+  },
+  "-no-quick": {
+    "packageSha256": "321e983e3b5032ca1e80a28c6ac9a77014cfced3bd10e015e3c76286de91f513",
+    "imageSha256": "2681494b123b9ecc5e35b1c85df28727d26afd0cd6690552e79f4ba231c36a7a",
+    "farSha256": "f37c813927a7118ff3f92f5b501501995ca903e35e5e200775b31ab8ee7036d2",
+    "resourceModem": true
+  },
+  "-no-quick-no-33cm": {
+    "packageSha256": "7f1c3434804ec6d7b1edf71c3edd455b9263a5be0b4611c659fc0e03c00e46e6",
+    "imageSha256": "a6a270ff5d0cd9ee676dd2ec70559183810ffb52ffafe5da49bd18bb7854363c",
+    "farSha256": "acb26c678f98c28f3b7219183fb5ed6461b9c048afcebd5b2e1338b742c640d0",
+    "resourceModem": true
+  }
+};
 const featureBuilds = {
   '0.1.10-rc.10': rc10Builds,
   '0.1.10-rc.11': rc11Builds,
@@ -321,6 +347,7 @@ const featureBuilds = {
   '0.1.10-rc.14': rc14Builds,
   '0.1.10-rc.15': rc15Builds,
   '0.1.11': v011Builds,
+  '0.1.12-rc.1': v012Rc1Builds,
 };
 const bandVersions = ['0.1.8', '0.1.9', '0.1.10-rc.2', ...Object.keys(featureBuilds)];
 

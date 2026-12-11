@@ -64,7 +64,8 @@ int main(void)
     /* The Full install still identifies the selectable features. */
     module_main(&api, 1);
     for (unsigned i = 1; i < 5; ++i) assert(!strcmp(rows[i], "INCLUDED"));
-    assert(!strcmp(rows[5], api.firmware == 0x0000010bu ? "SEPARATE" : "INCLUDED"));
+    assert(!strcmp(rows[5], api.firmware == 0x0100010cu ? "APP MANAGER" :
+                   api.firmware == 0x0000010bu ? "SEPARATE" : "INCLUDED"));
 #endif
     api.firmware = 0x0c00010au;
     dispatch = band_range = launch_hook = 0;

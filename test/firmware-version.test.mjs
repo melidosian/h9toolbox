@@ -16,8 +16,10 @@ const rc11Release = '0.1.10-rc.11';
 const previousFeatureRelease = '0.1.10-rc.12';
 const pfScanRelease = '0.1.10-rc.14';
 const rc15Release = '0.1.10-rc.15';
-const featureRelease = '0.1.11';
-const featureReleases = ['0.1.10-rc.10', rc11Release, previousFeatureRelease, pfScanRelease, rc15Release, featureRelease];
+const screenshotRelease = '0.1.11';
+const featureRelease = '0.1.12-rc.1';
+const featureReleases = ['0.1.10-rc.10', rc11Release, previousFeatureRelease, pfScanRelease, rc15Release,
+  screenshotRelease, featureRelease];
 const legacyBandReleases = ['0.1.8', '0.1.9', previousRobot36Release];
 const stagedBandReleases = [...legacyBandReleases, ...featureReleases];
 function numericVersion(version) {
@@ -64,7 +66,7 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.match(workflow, /run: bash scripts\/build-site\.sh/);
   const site = await mkdtemp(join(tmpdir(), 'h9-pages-'));
   t.after(() => rm(site, { recursive: true, force: true }));
-  for (const dir of ['dist', 'scripts', 'prototypes/kiss-tnc', 'prototypes/aprs-update', 'prototypes/ram-probe',
+  for (const dir of ['dist', 'scripts', 'prototypes/kiss-tnc', 'prototypes/ram-probe',
     'firmware-research/screenshot',
     'firmware-research/h9-flasher',
     'firmware-research/kiss-tnc', 'firmware-research/module-loader/releases',
@@ -89,8 +91,7 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.match(updater, /<input id="exactBackup" type="checkbox" disabled>/);
   assert.match(updater, /<input type="checkbox" id="includeModem" checked>/);
   assert.match(updater, /id="flashMap"/);
-  assert.match(updater, /id="aprsModemUpdate" href="https:\/\/github\.com\/[^"]+#aprs-modem"/);
-  assert.doesNotMatch(updater, /setup=modem/);
+  assert.doesNotMatch(updater, /aprsModemUpdate|setup=modem/);
   assert.doesNotMatch(updater, /id="skipBackup"/);
   await assert.rejects(stat(join(site, 'dist/aprs-update/index.html')), { code: 'ENOENT' });
   const zip = join(site, 'dist/firmware-update/h9-desktop-backup.zip');
@@ -153,19 +154,43 @@ test('production and staging publish the firmware and catalog pinned by their ch
         const dispatch = variant.includes('-no-quick') ? '7f04e292' : (noBand ? 'c1eaaf30' : 'c1eab130');
         assert.equal(decodeApplicationBytes(image, 0x818f0, 4).toString('hex'), dispatch, build.id);
         assert.equal(decodeApplicationBytes(image, 0x56616, 4).toString('hex'), noBand ? 'c5fff0c0' : 'c1ea2e8c', build.id);
-        assert.equal(decodeApplicationBytes(image, 0x8847e, 4).toString('hex'), noModem ? 'bfea688d' : 'beea56fe', build.id);
-        assert.equal(decodeApplicationBytes(image, 0x88488, 4).toString('hex'), noModem ? 'bfea398e' : 'beea9efe', build.id);
-        if (build.version === featureRelease) {
+        const bootHook = build.resourceModem || !noModem;
+        assert.equal(decodeApplicationBytes(image, 0x8847e, 4).toString('hex'), bootHook ? 'beea56fe' : 'bfea688d', build.id);
+        assert.equal(decodeApplicationBytes(image, 0x88488, 4).toString('hex'), bootHook ? 'beea9efe' : 'bfea398e', build.id);
+        if (build.version === screenshotRelease) {
           assert.equal(decodeApplicationBytes(image, 0x5fa9e, 6).toString('hex'), 'c5ff00700200', build.id);
           assert.notEqual(decodeApplicationBytes(image, 0x4bdc4, 4).toString('hex'), '76042416', build.id);
           const reference = selectCombinedBuild({ featureRelease: rc15Release,
             quickControls: !variant.includes('-no-quick'), band33cm: !noBand, includeModem: false });
           assert.equal(build.farSha256, reference.farSha256, 'The release reclaims the optional modem stage');
         }
+        if (build.version === featureRelease) {
+          assert.ok(build.resourceModem && noModem, 'Use the resource stage without a bundled modem image');
+          assert.equal(decodeApplicationBytes(image, 0x5fa9e, 6).toString('hex'), 'c5ff006f0200', build.id);
+          assert.notEqual(decodeApplicationBytes(image, 0x4bdc4, 4).toString('hex'), '76042416', build.id);
+          const reference = selectCombinedBuild({ featureRelease: screenshotRelease,
+            quickControls: !variant.includes('-no-quick'), band33cm: !noBand, includeModem: false });
+          const originalFar = await readFile(join(site, 'dist/firmware-update', reference.farFile));
+          const stage = 0xf8c10 - 0xea000;
+          const resident = 0xfa000 - 0xea000;
+          assert.deepEqual(far.subarray(0, stage), originalFar.subarray(0, stage));
+          assert.notEqual(far[stage], 0xff);
+          assert.deepEqual(far.subarray(resident), originalFar.subarray(resident));
+        }
       }
       const catalogDir = build.catalog === '0.1.6' ? 'rc5' : build.catalog;
       const matching = JSON.parse(await readFile(join(site, 'dist/apps/catalog', catalogDir, 'catalog.json'), 'utf8'));
       assert.ok(matching.apps.some(app => app.id === 'aprs'));
+      const modemSetup = matching.apps.find(app => app.id === 'aprs_modem_setup');
+      assert.equal(Boolean(modemSetup), build.version === featureRelease);
+      if (modemSetup) {
+        assert.deepEqual(modemSetup.modules.map(module => module.name), ['.MODEM A', '.MODEM B', '.MODEM C']);
+        const fetcher = async url => new Response(await readFile(url));
+        const parts = await fetchApp({ base: new URL(`file://${join(site, 'dist/apps/catalog', catalogDir)}/`) }, modemSetup, fetcher);
+        assert.equal(parts.reduce((size, part) => size + part.body.length - 4, 0), 17304);
+        assert.equal(await sha256(Buffer.concat(parts.map(part => part.body.subarray(4)))),
+          'fe2872db934e7f45965238cf2306f3ccad26a338f7e56fb67291191eaf9e1430');
+      }
       assert.ok(!matching.apps.some(app => app.id === 'robot_36'), catalogDir);
       await assert.rejects(stat(join(site, 'dist/apps/catalog', catalogDir, 'robot_36.h9mod')), { code: 'ENOENT' });
       if (build.version === previousRobot36Release || hasFeatureOptions) {
@@ -176,9 +201,12 @@ test('production and staging publish the firmware and catalog pinned by their ch
       for (const item of [matching.menu, ...matching.apps])
         assert.equal(await sha256(await readFile(join(site, 'dist/apps/catalog', catalogDir, item.file))), item.sha256);
       const about = matching.apps.find(app => app.id === 'about');
-      const appUpdate = [rc11Release, previousFeatureRelease, pfScanRelease, rc15Release, featureRelease].includes(build.version);
-      if ([pfScanRelease, rc15Release, featureRelease].includes(build.version)) {
-        assert.equal(about.version, build.version === pfScanRelease ? '1.4' : build.version === rc15Release ? '1.5' : '1.6');
+      const appUpdate = [rc11Release, previousFeatureRelease, pfScanRelease, rc15Release,
+        screenshotRelease, featureRelease].includes(build.version);
+      const aboutVersion = { [pfScanRelease]: '1.4', [rc15Release]: '1.5',
+        [screenshotRelease]: '1.6', [featureRelease]: '1.7' }[build.version];
+      if (aboutVersion) {
+        assert.equal(about.version, aboutVersion);
         // Both PF action handlers route to the linked scan shims in every installer preset.
         const replyWindow = build.version !== pfScanRelease;
         assert.equal(decodeApplicationBytes(image, 0x7e218, 4).toString('hex'), replyWindow ? 'c1ea4548' : 'c1eac148', build.id);
@@ -218,8 +246,7 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.ok(stagedUpdater.includes(`data-feature-release="${stagingRelease}"`));
   assert.ok(stagedUpdater.includes(`Load H9 Toolbox v${stagingRelease}`));
   assert.ok(stagedUpdater.includes(`update your installed apps in <a href="../apps/?catalog=${stagingRelease}">App Manager</a>`));
-  assert.match(stagedUpdater, /id="aprsModemUpdate" href="\.\.\/aprs-update\/#usb-update"/);
-  assert.doesNotMatch(stagedUpdater, /setup=modem/);
+  assert.doesNotMatch(stagedUpdater, /aprsModemUpdate|setup=modem/);
   const stagedApps = await readFile(join(site, 'dist/apps/index.html'), 'utf8');
   assert.ok(stagedApps.includes('data-legacy-dev-catalog'));
   assert.ok(stagedApps.includes(`data-33cm-catalog="${stagingRelease}"`));
@@ -227,7 +254,8 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.ok(stagedFirmware.includes(`V${stagingRelease}`));
   assert.match(stagedFirmware, /href="\/apps\/"/);
   assert.ok((await readFile(join(site, 'dist/index.html'), 'utf8')).includes(`In v${stagingRelease},`));
-  assert.ok((await stat(join(site, 'dist/aprs-update/index.html'))).size > 0);
+  await assert.rejects(stat(join(site, 'dist/aprs-update/index.html')), { code: 'ENOENT' });
+  assert.match(await readFile(join(site, 'dist/_redirects'), 'utf8'), /\/aprs-update\/ \/apps\/\?setup=aprs 302/);
   const publishedBuilds = availableCombinedBuilds(true, featureRelease);
   const versionedBuilds = publishedBuilds
     .filter(build => stagedBandReleases.includes(build.version));
@@ -285,7 +313,7 @@ test('the current App Manager offers Spectrum and the contributed apps within th
   assert.equal(spectrum.name, 'SPECTRUM');
   assert.equal(spectrum.category, 'tools');
   assert.ok(spectrum.body.length + spectrum.bss <= 0x2B368 - 0x29F00);
-  const catalogOnly = [...expansion, 'spectrum'];
+  const catalogOnly = [...expansion, 'spectrum', ...(apps.has('aprs_modem_setup') ? ['aprs_modem_setup'] : [])];
   const starter = [catalog.menu, ...catalog.apps.filter(app => !catalogOnly.includes(app.id))]
     .flatMap(app => downloads.get(app.id));
   assert.ok(buildBundle(starter).length <= CHIP_SLOT);

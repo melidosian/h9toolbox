@@ -1,0 +1,42 @@
+[
+  {
+    "id": "0.1.12-rc.1",
+    "quickControls": true,
+    "band33cm": true,
+    "includeModem": false,
+    "resourceModem": true,
+    "packageSha256": "b4d7fd3c3a75ca9271d79ffecdcd84a9b5a2fb519b39571919a73847b42d6c6d",
+    "farSha256": "5d243c58bd880bf2bd07f1b578840f3eab47d14333e50131e142b246f069826c",
+    "imageSha256": "60cd2d5de214f194cf3b37bdc913c709fac70a8cdfb5108c9fc0a7ef4acdee9e"
+  },
+  {
+    "id": "0.1.12-rc.1-no-33cm",
+    "quickControls": true,
+    "band33cm": false,
+    "includeModem": false,
+    "resourceModem": true,
+    "packageSha256": "7ebf2f6f9f0e60841114ccb7a6201ad17a6f6ef48a3029d9b6bc278daef115ac",
+    "farSha256": "a1fc9e1df64bda4515d45c3e96a0cc465156a9dd3a3bc21bb949c9fe5574fc54",
+    "imageSha256": "9af0bcc766013600612081028965e9c818f5e3a9703370c3156d0d62e0ee438d"
+  },
+  {
+    "id": "0.1.12-rc.1-no-quick",
+    "quickControls": false,
+    "band33cm": true,
+    "includeModem": false,
+    "resourceModem": true,
+    "packageSha256": "321e983e3b5032ca1e80a28c6ac9a77014cfced3bd10e015e3c76286de91f513",
+    "farSha256": "f37c813927a7118ff3f92f5b501501995ca903e35e5e200775b31ab8ee7036d2",
+    "imageSha256": "2681494b123b9ecc5e35b1c85df28727d26afd0cd6690552e79f4ba231c36a7a"
+  },
+  {
+    "id": "0.1.12-rc.1-no-quick-no-33cm",
+    "quickControls": false,
+    "band33cm": false,
+    "includeModem": false,
+    "resourceModem": true,
+    "packageSha256": "7f1c3434804ec6d7b1edf71c3edd455b9263a5be0b4611c659fc0e03c00e46e6",
+    "farSha256": "acb26c678f98c28f3b7219183fb5ed6461b9c048afcebd5b2e1338b742c640d0",
+    "imageSha256": "a6a270ff5d0cd9ee676dd2ec70559183810ffb52ffafe5da49bd18bb7854363c"
+  }
+]

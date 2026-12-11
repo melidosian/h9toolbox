@@ -2,7 +2,7 @@
 // bundle to the modules slot over Bluetooth or USB-C (dist/doom/upload.mjs).
 import { readCloneCapabilities } from '../channel-labels.mjs';
 import { MissingResourceServiceError, crc16 } from '../boot-logo/resource.mjs?v=20261127status';
-import { availableBandVersions } from '../firmware-update/combined-builds.mjs?v=20261211v011';
+import { availableBandVersions } from '../firmware-update/combined-builds.mjs?v=20261211aprssetup';
 import { connectBluetooth, connectUsb } from '../boot-logo/radio.mjs?v=20261127status';
 import { mountLogoTool } from '../boot-logo/logo-tool.mjs?v=usb3';
 import { PackChecksumError, SLOTS, readPack, restore, uploadPack } from '../doom/upload.mjs?v=20261201apps2';
@@ -25,7 +25,19 @@ let staged = [];        // the list "Write to radio" will install
 let catalog = null;     // catalog/catalog.json
 const catalogs = { classic: null, bench: null };
 const catalogElement = $('catalog');
-const requestedCatalog = new URLSearchParams(location.search).get('catalog');
+const query = new URLSearchParams(location.search);
+const requestedCatalog = query.get('catalog');
+const modemSetup = $('aprs-modem-setup');
+if (query.get('setup') === 'aprs' || location.hash === '#aprs-modem-setup') modemSetup.open = true;
+const modemApp = () => catalog?.apps.find(item => item.id === 'aprs_modem_setup');
+const modemSetupStatus = {
+  available: 'Ready to add the modem update.',
+  adding: 'Select Write to radio to stage the update.',
+  outdated: 'Add the update again to replace the existing files.',
+  updating: 'Select Write to radio to replace the modem files.',
+  installed: 'Modem files verified on the radio. Continue with PTT + 7.',
+  removing: 'Select Write to radio to remove the modem files.',
+};
 const useLegacyDevCatalog = catalogElement.hasAttribute('data-legacy-dev-catalog') && requestedCatalog === 'smartbeacon';
 const usePreviewCatalog = catalogElement.hasAttribute('data-release-catalog') && !useLegacyDevCatalog;
 const combinedCatalogs = ['0.1.6', 'rc5', '0.1.7'];
@@ -85,7 +97,9 @@ function renderCatalog() {
     else collapsedSections.add(section.id);
   }
   if (!catalog) { box.replaceChildren(); return; }
-  const sections = groupCatalogApps(catalog.apps);
+  const modem = modemApp();
+  const apps = catalog.apps.filter(item => item !== modem);
+  const sections = groupCatalogApps(apps);
   const links = document.createElement('nav');
   links.className = 'app-section-links';
   links.setAttribute('aria-label', 'App categories');
@@ -114,7 +128,7 @@ function renderCatalog() {
   box.replaceChildren(...(groups.length > 1 ? [links, ...groups] : groups));
   $('catalogNote').textContent = bench
     ? `Requires H9 Toolbox Firmware ${usePreviewCatalog ? `v${benchVersion}` : 'v0.1.5 (development build)'}.`
-    : `${catalog.apps.length} app(s) available. Add or remove them here, then Write to radio.`;
+    : `${apps.length} app(s) available. Add or remove them here, then Write to radio.`;
 }
 
 function appCard(item, groupTitle) {
@@ -171,6 +185,15 @@ function render() {
   const changes = describeChanges(installed ?? [], staged);
   let buildError = null;
   try { if (staged.length) buildBundle(staged); } catch (error) { buildError = error.message; }
+  const modem = modemApp();
+  modemSetup.hidden = !modem;
+  if (modem) {
+    const state = appState(modem, installed, staged);
+    const button = $('stageModemSetup');
+    button.disabled = busy || !connected;
+    button.textContent = state.action === 'remove' ? 'Remove modem files' : 'Add modem update';
+    $('modemSetupState').textContent = connected ? modemSetupStatus[state.status] : 'Connect your radio to begin.';
+  }
 
   $('disconnect').disabled = busy || !connected;
   $('reload').disabled = busy || !connected;
@@ -429,6 +452,14 @@ $('stageMenuUpdate').addEventListener('click', () => run(async () => {
 }));
 
 $('addButton').addEventListener('click', () => $('addFile').click());
+$('stageModemSetup').addEventListener('click', () => run(async () => {
+  const item = modemApp();
+  if (!item || !session) return;
+  if (appState(item, installed, staged).action === 'remove') {
+    staged = withoutApp(staged, item);
+    log('Staged: remove APRS modem files.');
+  } else await stageApp(item);
+}));
 $('addFile').addEventListener('change', () => run(async () => {
   if (!staged.length && !catalog) throw new Error('Load a whole bundle or choose an available catalog first.');
   for (const file of $('addFile').files) {

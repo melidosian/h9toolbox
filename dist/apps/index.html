@@ -49,6 +49,19 @@
         <p class="note">For experimental USB-C, connect a data cable with the radio on its normal channel screen. Choose its serial port if the browser asks.</p>
       </section>
 
+      <details class="panel" id="aprs-modem-setup" hidden>
+        <summary><b>Set up the APRS modem</b></summary>
+        <p class="note">Optional for KISS after installing v0.1.12-rc.1. If APRS Info already shows <strong>V1.0.15X</strong> or you previously installed the Windows packet fix, skip this setup.</p>
+        <ol>
+          <li>Connect your radio above while it is powered on normally. For USB-C, turn USB KISS off first. Select <strong>Add modem update</strong>, then <a href="#apply">Write to radio</a> and wait for verification.</li>
+          <li>Unplug USB and switch off. Hold <strong>PTT + 7</strong> while powering on. At <strong>APRS Update</strong>, release the keys and press <strong>Menu</strong>. At <strong>APRS STAGE READY</strong>, press <strong>Menu</strong> again to write or <strong>Back</strong> to cancel.</li>
+          <li>After <strong>APRS BOOT VERIFIED</strong>, restart normally and check for <strong>V1.0.15X</strong> in APRS Info. Reconnect, select <strong>Remove modem files</strong>, then <a href="#apply">Write to radio</a> to free the space.</li>
+        </ol>
+        <button id="stageModemSetup" class="primary" type="button" disabled>Add modem update</button>
+        <p id="modemSetupState" class="note" role="status"></p>
+        <p class="note">If the modem fails to start after an update, see the <a href="https://github.com/melidosian/h9toolbox/blob/dev/firmware-research/kiss-tnc/README.md#aprs-modem">Windows recovery instructions</a>.</p>
+      </details>
+
       <section class="panel">
         <h2>Memory</h2>
         <div class="meters">
@@ -105,6 +118,6 @@
     </main>
     <footer><div class="footer-links">H9 Toolbox <span>Independent, experimental software · <a href="https://github.com/melidosian/h9toolbox">Source on GitHub</a></span></div><p class="ai-disclosure"><strong>AI disclosure:</strong> H9 Toolbox uses AI-generated code under human direction and includes credited third-party contributions. The App Manager has been tested on one TD-H9. APRS SEND transmits: you need an amateur radio licence.</p></footer>
   </div>
-  <script type="module" src="app.mjs?v=20261206rc15"></script>
+  <script type="module" src="app.mjs?v=20261211aprssetup"></script>
 </body>
 </html>

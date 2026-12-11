@@ -4,7 +4,7 @@ import { extractPinnedStockFirmware, loadStockReference, stockReferenceForScan, 
 import { backedUpFar, FarFirmwareHid, planFarFirmware, planFarFirmwareWithoutBackup, writeFarFirmware } from './far-region.mjs?v=20261126sectors';
 import { loadAprsStage, planStageRegion, writeStageRegion } from './aprs-stage.mjs?v=20261126sectors';
 import { createFlashMap } from './flash-map.mjs?v=20261126sectors';
-import { availableBandVersions, availableCombinedBuilds, selectCombinedBuild, supportsBundledModem, supportsFeatureSelection } from './combined-builds.mjs?v=20261211v011';
+import { availableBandVersions, availableCombinedBuilds, selectCombinedBuild, supportsBundledModem, supportsFeatureSelection } from './combined-builds.mjs?v=20261211aprssetup';
 
 const $ = id => document.getElementById(id);
 const slides = [...document.querySelectorAll('.guide-slide')];
@@ -40,7 +40,6 @@ const firmwareOption = $('optBuild');
 const query = new URLSearchParams(location.search);
 const legacyModemShortcut = query.get('setup') === 'modem' && query.get('release') === '0.1.10-rc.15';
 const requestedRelease = legacyModemShortcut ? '' : query.get('release') ?? '';
-if (legacyModemShortcut) $('separateModem').open = true;
 const useLegacyDevBuild = firmwareOption.hasAttribute('data-legacy-dev-firmware') && requestedRelease === '0.1.5';
 const useRc = firmwareOption.hasAttribute('data-release-firmware') && !useLegacyDevBuild;
 const allow33cm = useRc && firmwareOption.hasAttribute('data-33cm-firmware');
@@ -765,6 +764,8 @@ const toolboxRestart = useRc ? [
 ];
 function appManagerLink() {
   const catalog = target.combined?.catalog ?? (useLegacyDevBuild ? 'smartbeacon' : null);
+  if (target.combined?.resourceModem)
+    return { href: `../apps/?catalog=${catalog}&setup=aprs`, label: 'Continue in App Manager' };
   return { href: catalog ? `../apps/?catalog=${catalog}` : '../apps/', label: 'Open the App Manager' };
 }
 

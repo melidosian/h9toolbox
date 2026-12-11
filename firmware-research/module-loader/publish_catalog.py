@@ -32,7 +32,8 @@ def smartbeacon_catalog(meta: dict, bundle_path: Path, data: bytes, built: dict,
     firmware = manifest["firmware"]
     version = firmware_version or firmware["firmware_version"]
     about_versions = {"0.1.10-rc.10": "1.2", "0.1.10-rc.11": "1.3", "0.1.10-rc.12": "1.3",
-                      "0.1.10-rc.14": "1.4", "0.1.10-rc.15": "1.5", "0.1.11": "1.6"}
+                      "0.1.10-rc.14": "1.4", "0.1.10-rc.15": "1.5", "0.1.11": "1.6",
+                      "0.1.12-rc.1": "1.7"}
     feature_presets = version in about_versions
     resident = firmware["resident_beacon"] or {}
     if (firmware["loader_api"] != 5 or not resident.get("auto_tx")
@@ -122,12 +123,22 @@ def catalog_modules(bundle_path: Path, data: bytes) -> dict:
 
 
 def publish(bundle_path: Path = BUNDLE, out: Path = OUT, *, smartbeacon: bool = False,
-            firmware_version: str | None = None) -> dict:
+            firmware_version: str | None = None, modem_setup: Path | None = None) -> dict:
     meta = json.loads(SOURCE.read_text(encoding="utf-8"))
     data = bundle_path.read_bytes()
     built = catalog_modules(bundle_path, data)
     if smartbeacon:
         meta = smartbeacon_catalog(meta, bundle_path, data, built, firmware_version)
+    if modem_setup:
+        mods = build.parse_bundle(modem_setup.read_bytes())
+        names = [module["name"] for module in mods]
+        if names != [".MODEM A", ".MODEM B", ".MODEM C"] or any(name in built for name in names):
+            raise SystemExit("Unexpected APRS modem setup modules")
+        built.update((module["name"], module) for module in mods)
+        meta["apps"].append({
+            "id": "aprs_modem_setup", "name": names[0], "modules": names, "version": "1.0.15X",
+            "title": "APRS modem update", "description": "Temporary files for the on-radio keypad updater.",
+        })
     out.mkdir(parents=True, exist_ok=True)
 
     apps = []
@@ -190,7 +201,9 @@ if __name__ == "__main__":
     parser.add_argument("--smartbeacon", action="store_true", help="Publish the matching API 5 bench catalog")
     parser.add_argument("--firmware-version", help="Version after combining the verified main build with the modem updater")
     parser.add_argument("--output", type=Path, help="Override the catalog output directory")
+    parser.add_argument("--modem-setup", type=Path, help="Include the resource-backed modem setup files")
     args = parser.parse_args()
     out = args.output or (OUT / "smartbeacon" if args.smartbeacon else OUT)
-    c = publish(args.bundle, out, smartbeacon=args.smartbeacon, firmware_version=args.firmware_version)
+    c = publish(args.bundle, out, smartbeacon=args.smartbeacon, firmware_version=args.firmware_version,
+                modem_setup=args.modem_setup)
     print(json.dumps({"menu": c["menu"]["file"], "apps": [a["file"] for a in c["apps"]]}, indent=1))
