@@ -8,12 +8,14 @@ The on-radio APRS app reads stations, sends short messages, and displays beacon 
 
 The main firmware provides the KISS connections. A separate APRS modem runs the over-the-air decoder and encoder. Its V1.0.15X update accepts short 15-byte AX.25 bodies with a valid FCS and preserves received bytes with the value `0xFF`.
 
-1. In the H9 Toolbox installer, include **APRS modem updater** and verify the main firmware installation. The installer reports whether it staged the separate update. If **APRS Info** already shows **V1.0.15X**, you can skip the keypad update. [Firmware installer](Firmware-Installer.md)
+If **APRS Info** already shows **V1.0.15X**, install the current firmware
+directly. Otherwise, use the one-time setup before installing v0.1.11.
+
+1. In the H9 Toolbox installer, open **Advanced · Update the APRS modem**. Install the temporary firmware over USB with **PTT + 2**. The installer verifies the staging files on the main chip. [Firmware installer](Firmware-Installer.md)
 2. Unplug USB and power off. Hold **PTT + 7** while turning the radio on, then release the keys at **APRS Update**.
 3. Press **Menu** once and wait for **APRS STAGE READY**. Press **Menu** again to write the modem or **Back** to leave the ready screen. Leave the radio on until it shows **APRS BOOT VERIFIED**.
-4. Power cycle normally. In **Menu → APRS → Stations & Status → APRS Info**, look for **V1.0.15X**. [On-radio modem updater](../../firmware-research/on-radio-aprs/README.md#run-on-the-radio)
-
-If the keypad stage is unavailable, check that the main firmware includes the modem updater and that the installer reported staging success. The installer preserves occupied staging space.
+4. Power cycle normally. In **Menu → APRS → Stations & Status → APRS Info**, verify **V1.0.15X** before continuing. [On-radio modem updater](../../firmware-research/on-radio-aprs/README.md#run-on-the-radio)
+5. Return to the current installer and install v0.1.11 with **PTT + 2**. This frees the main-chip staging space. The updated modem keeps its own firmware.
 
 ## Connect directly over Bluetooth LE
 

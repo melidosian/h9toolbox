@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { BUILD, decodePackage, sha256 } from '../dist/firmware-update/firmware.mjs';
-import { availableCombinedBuilds, selectCombinedBuild } from '../dist/firmware-update/combined-builds.mjs';
+import { availableCombinedBuilds, selectCombinedBuild, supportsBundledModem } from '../dist/firmware-update/combined-builds.mjs';
 import { buildBundle, CHIP_SLOT } from '../dist/apps/bundle.mjs';
 import { fetchApp } from '../dist/apps/catalog.mjs';
 
@@ -15,8 +15,9 @@ const previousRobot36Release = '0.1.10-rc.2';
 const rc11Release = '0.1.10-rc.11';
 const previousFeatureRelease = '0.1.10-rc.12';
 const pfScanRelease = '0.1.10-rc.14';
-const featureRelease = '0.1.10-rc.15';
-const featureReleases = ['0.1.10-rc.10', rc11Release, previousFeatureRelease, pfScanRelease, featureRelease];
+const rc15Release = '0.1.10-rc.15';
+const featureRelease = '0.1.11';
+const featureReleases = ['0.1.10-rc.10', rc11Release, previousFeatureRelease, pfScanRelease, rc15Release, featureRelease];
 const legacyBandReleases = ['0.1.8', '0.1.9', previousRobot36Release];
 const stagedBandReleases = [...legacyBandReleases, ...featureReleases];
 function numericVersion(version) {
@@ -63,7 +64,8 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.match(workflow, /run: bash scripts\/build-site\.sh/);
   const site = await mkdtemp(join(tmpdir(), 'h9-pages-'));
   t.after(() => rm(site, { recursive: true, force: true }));
-  for (const dir of ['dist', 'scripts', 'prototypes/kiss-tnc', 'prototypes/aprs-update',
+  for (const dir of ['dist', 'scripts', 'prototypes/kiss-tnc', 'prototypes/aprs-update', 'prototypes/ram-probe',
+    'firmware-research/screenshot',
     'firmware-research/h9-flasher',
     'firmware-research/kiss-tnc', 'firmware-research/module-loader/releases',
     'firmware-research/module-loader/smartbeacon-release',
@@ -71,6 +73,9 @@ test('production and staging publish the firmware and catalog pinned by their ch
     await mkdir(join(site, dir), { recursive: true });
     await cp(new URL(`${dir}/`, root), join(site, dir), { recursive: true });
   }
+  await mkdir(join(site, 'firmware-research/module-loader'), { recursive: true });
+  await cp(new URL('firmware-research/module-loader/serial_clone_test.py', root),
+    join(site, 'firmware-research/module-loader/serial_clone_test.py'));
   await cp(new URL(versionPath, root), join(site, versionPath));
   await promisify(execFile)('bash', ['scripts/build-site.sh'], { cwd: site });
   const updater = await readFile(join(site, 'dist/firmware-update/index.html'), 'utf8');
@@ -92,6 +97,9 @@ test('production and staging publish the firmware and catalog pinned by their ch
     join(site, 'h9-desktop-backup/h9_flasher.py'), 'recovery-backup', '--help',
   ]);
   assert.match(stdout, /--device.*--output/s);
+  await promisify(execFile)('python3', ['-m', 'zipfile', '-e',
+    join(site, 'dist/firmware-update/h9-cli.zip'), site]);
+  await promisify(execFile)('node', [join(site, 'H9-CLI/scripts/h9.mjs'), 'screenshot', '--help']);
   const apps = await readFile(join(site, 'dist/apps/index.html'), 'utf8');
   assert.match(apps, /id="catalog" data-release-catalog data-next-catalog/);
   assert.ok(apps.includes(`data-33cm-catalog="${productionRelease}"`));
@@ -133,10 +141,11 @@ test('production and staging publish the firmware and catalog pinned by their ch
         const loader = decodeApplicationBytes(image, 0xa77f0, 0xa7e50 - 0xa77f0);
         const api = loader.indexOf('H9AP');
         assert.ok(api >= 0 && api + 28 <= loader.length, build.id);
-        const candidate = Number(build.version.split('.').at(-1));
-        assert.deepEqual(loader.subarray(api + 24, api + 28), Buffer.from([10, 1, 0, candidate]), build.id);
+        const [version, candidate] = build.version.split('-rc.');
+        assert.deepEqual(loader.subarray(api + 24, api + 28),
+          Buffer.from([...version.split('.').map(Number).reverse(), Number(candidate ?? 0)]), build.id);
 
-        const noModem = build.id.endsWith('-no-modem');
+        const noModem = !supportsBundledModem(build.version) || build.id.endsWith('-no-modem');
         const variant = build.id.slice(build.version.length);
         const noBand = variant.includes('-no-33cm');
         const dispatch = variant.includes('-no-quick') ? '7f04e292' : (noBand ? 'c1eaaf30' : 'c1eab130');
@@ -144,6 +153,13 @@ test('production and staging publish the firmware and catalog pinned by their ch
         assert.equal(decodeApplicationBytes(image, 0x56616, 4).toString('hex'), noBand ? 'c5fff0c0' : 'c1ea2e8c', build.id);
         assert.equal(decodeApplicationBytes(image, 0x8847e, 4).toString('hex'), noModem ? 'bfea688d' : 'beea56fe', build.id);
         assert.equal(decodeApplicationBytes(image, 0x88488, 4).toString('hex'), noModem ? 'bfea398e' : 'beea9efe', build.id);
+        if (build.version === featureRelease) {
+          assert.equal(decodeApplicationBytes(image, 0x5fa9e, 6).toString('hex'), 'c5ff00700200', build.id);
+          assert.notEqual(decodeApplicationBytes(image, 0x4bdc4, 4).toString('hex'), '76042416', build.id);
+          const reference = selectCombinedBuild({ featureRelease: rc15Release,
+            quickControls: !variant.includes('-no-quick'), band33cm: !noBand, includeModem: false });
+          assert.equal(build.farSha256, reference.farSha256, 'The release reclaims the optional modem stage');
+        }
       }
       const catalogDir = build.catalog === '0.1.6' ? 'rc5' : build.catalog;
       const matching = JSON.parse(await readFile(join(site, 'dist/apps/catalog', catalogDir, 'catalog.json'), 'utf8'));
@@ -158,11 +174,11 @@ test('production and staging publish the firmware and catalog pinned by their ch
       for (const item of [matching.menu, ...matching.apps])
         assert.equal(await sha256(await readFile(join(site, 'dist/apps/catalog', catalogDir, item.file))), item.sha256);
       const about = matching.apps.find(app => app.id === 'about');
-      const appUpdate = [rc11Release, previousFeatureRelease, pfScanRelease, featureRelease].includes(build.version);
-      if ([pfScanRelease, featureRelease].includes(build.version)) {
-        assert.equal(about.version, build.version === pfScanRelease ? '1.4' : '1.5');
+      const appUpdate = [rc11Release, previousFeatureRelease, pfScanRelease, rc15Release, featureRelease].includes(build.version);
+      if ([pfScanRelease, rc15Release, featureRelease].includes(build.version)) {
+        assert.equal(about.version, build.version === pfScanRelease ? '1.4' : build.version === rc15Release ? '1.5' : '1.6');
         // Both PF action handlers route to the linked scan shims in every installer preset.
-        const replyWindow = build.version === featureRelease;
+        const replyWindow = build.version !== pfScanRelease;
         assert.equal(decodeApplicationBytes(image, 0x7e218, 4).toString('hex'), replyWindow ? 'c1ea4548' : 'c1eac148', build.id);
         assert.equal(decodeApplicationBytes(image, 0x7e2f6, 4).toString('hex'), replyWindow ? 'c1eade47' : 'c1ea5a48', build.id);
         assert.equal(decodeApplicationBytes(image, 0x7bacc, 4).toString('hex'), replyWindow ? 'c1eafd5b' : '50ee4914', build.id);
@@ -214,7 +230,8 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.deepEqual(versionedBuilds.map(build => build.id).sort(),
     [...legacyBandReleases.flatMap(version => [version, `${version}-no-modem`]),
       ...featureReleases.flatMap(version => ['', '-no-33cm', '-no-quick', '-no-quick-no-33cm'].flatMap(suffix =>
-        [`${version}${suffix}`, `${version}${suffix}-no-modem`]))].sort());
+        supportsBundledModem(version) ? [`${version}${suffix}`, `${version}${suffix}-no-modem`]
+          : [`${version}${suffix}`]))].sort());
   await promisify(execFile)('python3', ['-m', 'zipfile', '-e',
     join(site, 'dist/firmware-update/h9-kiss-bridge.zip'), site]);
   assert.deepEqual(await readFile(join(site, 'H9-KISS-Bridge/bridge.py')),
@@ -305,7 +322,8 @@ test('installer options resolve separately from the modem updater and require re
       [false, true, '-no-quick'], [false, false, '-no-quick-no-33cm']]) {
       for (const includeModem of [true, false]) {
         const build = selectCombinedBuild({ featureRelease: version, quickControls, band33cm, includeModem, allow33cm: true });
-        assert.equal(build.id, `${version}${variant}${includeModem ? '' : '-no-modem'}`);
+        const suffix = supportsBundledModem(version) && !includeModem ? '-no-modem' : '';
+        assert.equal(build.id, `${version}${variant}${suffix}`);
         assert.equal(build.version, version);
         assert.equal(build.catalog, version);
       }

@@ -61,9 +61,10 @@ int main(void)
     unsigned major, minor, patch, candidate = 0;
     assert(sscanf(ABOUT_RELEASE, "%u.%u.%u-rc.%u", &major, &minor, &patch, &candidate) >= 3);
     api.firmware = candidate << 24 | major << 16 | minor << 8 | patch;
-    /* The Full install must still identify its features when VERSION advances. */
+    /* The Full install still identifies the selectable features. */
     module_main(&api, 1);
-    for (unsigned i = 1; i < 6; ++i) assert(!strcmp(rows[i], "INCLUDED"));
+    for (unsigned i = 1; i < 5; ++i) assert(!strcmp(rows[i], "INCLUDED"));
+    assert(!strcmp(rows[5], api.firmware == 0x0000010bu ? "SEPARATE" : "INCLUDED"));
 #endif
     api.firmware = 0x0c00010au;
     dispatch = band_range = launch_hook = 0;

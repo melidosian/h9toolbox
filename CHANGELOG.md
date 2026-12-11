@@ -1,5 +1,12 @@
 # Changelog
 
+## H9 Toolbox Firmware v0.1.11
+
+- The H9 CLI captures the radio display over USB-C as a 160 × 128 PNG. Screenshot support is built into all installer presets.
+- The CLI also includes Bluetooth device discovery, RAM dumping on the RAM research firmware, and offline heap reports.
+- APRS modem setup is a one-time step under **Advanced → Update the APRS modem**. Installing v0.1.11 reuses the temporary staging space and preserves the modem's installed firmware.
+- **About v1.6** shows the v0.1.11 firmware version and the installed build options.
+
 ## H9 Toolbox Firmware v0.1.10-rc.15
 
 - After a Bluetooth or USB KISS transmission, the radio keeps the modem receive path open for up to two seconds on the configured APRS receive channel. The speaker follows the usual squelch setting. This targets missed early replies reported in [#22](https://github.com/melidosian/h9toolbox/issues/22). On-radio reception still needs verification.

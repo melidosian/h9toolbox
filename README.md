@@ -35,9 +35,8 @@ hold **Back** for the app menu. [Radio controls](wiki/guide/Radio-Controls.md)
    data-capable USB-C cable and hold **PTT + 2** while powering on the
    Type-C TD-H9. [Firmware updater](https://h9toolbox.com/firmware-update/)
 2. Choose a preset, check the flash map, and confirm the install. **Full**
-   is selected by default. **Ham** includes Quick Change and the APRS
-   modem updater, and **GMRS** includes Quick Change. **Custom** lets you
-   choose Quick Change, experimental 33 cm controls, and the modem updater.
+   is selected by default. **Ham / GMRS** includes Quick Change.
+   **Custom** lets you choose Quick Change and experimental 33 cm controls.
    Find stock firmware under **Advanced**. Keep USB connected through
    verification. Select the optional `.h9hid` backup for an exact rollback.
    The updater requests a reboot after verification and gives manual
@@ -48,9 +47,10 @@ hold **Back** for the app menu. [Radio controls](wiki/guide/Radio-Controls.md)
    then open **Setup → About** on the radio to see the installed version
    and build options. [About guide](wiki/apps/about.md)
    [App Manager](https://h9toolbox.com/apps/)
-4. If you want full KISS TNC and the updater verifies that the modem
-   update was staged, follow **Optional: Unlock KISS TNC** on the restart
-   step. It includes the keypad instructions and bridge download.
+4. If you need to update an older APRS modem for KISS TNC, open
+   **Advanced · Update the APRS modem** in the installer. After verifying
+   **V1.0.15X**, install the current main firmware. Radios already running
+   **V1.0.15X** can install directly.
 
 Optional backups use pinned Type-C stock references for v1.0.23, v1.0.24,
 v1.0.27, v1.0.28, v1.0.29, v1.0.32, v1.0.33 and v1.0.38. The updater
@@ -66,7 +66,7 @@ APRS modem uses its own recovery procedure. [TD-H9 recovery guide](https://h9too
 
 - [Build your first app with AI](wiki/development/Contributor-Quick-Start.md) walks through making and trying a Toolbox app with a coding tool.
 - [Module loader and apps](firmware-research/module-loader/README.md) contains the Toolbox sources and build instructions.
-- [H9 CLI](firmware-research/screenshot/README.md) captures screenshots over USB with the bench firmware and retains the Bluetooth RAM probe commands.
+- [H9 CLI](firmware-research/screenshot/README.md) captures screenshots over USB on v0.1.11 and includes the Bluetooth RAM probe commands.
 - [Firmware research](firmware-research/README.md) contains the analysis, replacement-source work, USB flasher, and HID recovery tools.
 - [VFO control discovery](prototypes/vfo-control/README.md) contains the Bluetooth remote-control experiment and hardware observations.
 - [Doom for the TD-H9](https://h9toolbox.com/doom/) uses separate experimental firmware to run Freedoom’s first level.

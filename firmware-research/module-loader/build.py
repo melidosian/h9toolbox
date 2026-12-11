@@ -861,7 +861,7 @@ def build_firmware(stock: bytes, stock_package: Path, out: Path, aprs_mute: bool
                    ble_native: tuple[bytes, dict] | None = None,
                    rx_options: tuple[bytes, dict] | None = None,
                    quick_change: bool = True, band_33cm: bool = True,
-                   firmware_version: str | None = None) -> dict:
+                   firmware_version: str | None = None, toolchain: Path) -> dict:
     if resident and not (aprs_mute and disable_morse and dev_kiss):
         raise ValueError("Resident APRS requires --aprs-mute, --disable-morse and --dev-kiss")
     if resident and resident_screen_crc is None:
@@ -999,7 +999,7 @@ def build_firmware(stock: bytes, stock_package: Path, out: Path, aprs_mute: bool
     if auto_tx:
         tx_limit = next(end for start, end, _ in morse_disable.REMOVED if start == RESIDENT_TX_HOOKS)
         tx_hooks = apply_resident_tx(patched, stock, resident, out, tx_limit)
-    menu_patch = label_patch = band_33cm_patch = battery_patch = ble_patch = rx_patch = None
+    menu_patch = label_patch = band_33cm_patch = battery_patch = ble_patch = rx_patch = screenshot = None
     if unified_menu:
         if not far_menu_body:
             raise ValueError("Unified menu needs its matching far body")
@@ -1042,6 +1042,16 @@ def build_firmware(stock: bytes, stock_package: Path, out: Path, aprs_mute: bool
             code, symbols = rx_options
             targets = {name: address - IMAGE_BASE for name, address in symbols.items()}
             rx_patch = radio_rx_options_patch.apply(stock, patched, code, targets, raw_assembly)
+        if ble_native and (version_word & 0xffffff) >= 0x010b:
+            sys.path.insert(0, str(RESEARCH / "screenshot"))
+            import screen_patch
+            flash_program = elf.read((out / "flash_helpers.elf").read_bytes())
+            clone_program = elf.read((out / "channel_label_hooks.elf").read_bytes())
+            screenshot = screen_patch.apply(
+                patched, sys.modules[__name__], toolchain, out,
+                symbol(flash_program, "hello_transfer_submit"), symbol(clone_program, "ml_labels_read"),
+            )
+            heap_end = screen_patch.HEAP_END
     raw = out / "h9_toolbox_modules_NOT_FOR_FLASH.raw"
     raw.write_bytes(patched)
 
@@ -1075,7 +1085,7 @@ def build_firmware(stock: bytes, stock_package: Path, out: Path, aprs_mute: bool
         expected |= {(site + 0x5100) & ~0xFFF for site, _, _ in CHANNEL_NAME_CALLS + CHANNEL_CLONE_CALLS}
     if band_33cm_patch:
         expected |= {(site + 0x5100) & ~0xFFF for site, _, _ in TX_33CM_HOOKS}
-    for patch in (battery_patch, ble_patch, rx_patch):
+    for patch in (battery_patch, ble_patch, rx_patch, screenshot):
         if patch:
             expected.update(int(sector, 16) for sector in patch["changed_flash_sectors"])
     if changed != expected:
@@ -1111,6 +1121,7 @@ def build_firmware(stock: bytes, stock_package: Path, out: Path, aprs_mute: bool
         "battery_percent": battery_patch,
         "ble_kiss": ble_patch,
         "rx_options": rx_patch,
+        **({"screenshot": screenshot} if screenshot else {}),
         "dev_kiss": kiss,
         "flash_helpers": {"app_offset": hex(FLASH_HELPERS), "bytes": len(flash),
                           "sha256": sha256(flash).hexdigest(), "exports": [name for name, _ in FLASH_EXPORTS]}
@@ -1157,7 +1168,7 @@ def build(stock_image: Path, stock_package: Path, toolchain: Path, out: Path,
                               flash=flash, auto_tx=auto_tx, unified_menu=unified_menu,
                               far_menu_body=far_menu_body, ble_native=ble_native, rx_options=rx_options,
                               quick_change=quick_change, band_33cm=band_33cm,
-                              firmware_version=firmware_version)
+                              firmware_version=firmware_version, toolchain=toolchain)
     starter_modules = [m for m in modules if not m.get("catalog_only")]
     data = bundle(starter_modules)
     parse_bundle(data)

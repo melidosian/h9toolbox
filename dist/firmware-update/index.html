@@ -90,6 +90,7 @@
         <section class="guide-slide" aria-labelledby="files-title" hidden>
           <p class="guide-count">Step 3 of 5</p>
           <h2 id="files-title" tabindex="-1">Choose your firmware</h2>
+          <p id="modemSetupNote" hidden>Install this temporary firmware, then follow the restart step to update the modem. After APRS Info confirms <strong>V1.0.15X</strong>, return to the current installer.</p>
           <div class="hosted-package" id="optBuild">
             <strong>H9 Toolbox Firmware v0.1.5</strong><span class="selected-badge" aria-hidden="true" hidden>Selected</span>
             <small>Includes the app loader, Bluetooth packet support, and an optional APRS modem update.</small>
@@ -99,7 +100,7 @@
                 <label class="preset-card"><input type="radio" name="buildPreset" id="fullBuild" value="full"><span class="preset-name">Full</span><small id="fullBuildDescription">All available features</small><span class="preset-count" data-preset-count="full"></span></label>
                 <label class="preset-card" id="standardBuildOption" hidden><input type="radio" name="buildPreset" id="standardBuild" value="standard"><span class="preset-name">Standard</span><small>Quick Change and the APRS modem updater</small><span class="preset-count" data-preset-count="standard"></span></label>
                 <label class="preset-card" id="essentialsBuildOption"><input type="radio" name="buildPreset" id="essentialsBuild" value="essentials"><span class="preset-name">Essentials</span><small>Core Toolbox features</small><span class="preset-count" data-preset-count="essentials"></span></label>
-                <label class="preset-card" id="hamBuildOption" hidden><input type="radio" name="buildPreset" id="hamBuild" value="ham"><span class="preset-name">Ham</span><small>Quick Change and the APRS modem updater</small><span class="preset-count" data-preset-count="ham"></span></label>
+                <label class="preset-card" id="hamBuildOption" hidden><input type="radio" name="buildPreset" id="hamBuild" value="ham"><span class="preset-name" id="hamBuildName">Ham</span><small id="hamBuildDescription">Quick Change and the APRS modem updater</small><span class="preset-count" data-preset-count="ham"></span></label>
                 <label class="preset-card" id="gmrsBuildOption" hidden><input type="radio" name="buildPreset" id="gmrsBuild" value="gmrs"><span class="preset-name">GMRS</span><small>Quick Change</small><span class="preset-count" data-preset-count="gmrs"></span></label>
                 <label class="preset-card"><input type="radio" name="buildPreset" id="customBuild" value="custom"><span class="preset-name">Custom</span><small>Your feature selection</small><span class="preset-count" data-preset-count="custom"></span></label>
               </div>
@@ -115,6 +116,7 @@
                   <label><input type="checkbox" checked disabled data-fixed-feature><span>Bluetooth packet support</span></label>
                   <label><input type="checkbox" checked disabled data-fixed-feature><span>Persistent APRS messages</span></label>
                   <label id="coreChannelControls" hidden><input type="checkbox" checked disabled data-fixed-feature><span>Direct channel editing and faster scrolling</span></label>
+                  <label id="screenshotFeature" hidden><input type="checkbox" checked disabled data-fixed-feature><span>USB screenshots</span></label>
                 </div>
               </details>
               <details class="feature-group" id="radioFeatures" hidden open>
@@ -138,6 +140,11 @@
           <details class="guide-help" id="firmwareHelp" hidden>
             <summary>The download or file check failed</summary>
             <p>Check your internet connection and try loading the package again. If GitHub is unavailable, choose a local copy of the official Type-C v1.0.38 <strong>.fw</strong> file. This updater checks the exact package before installing it.</p>
+          </details>
+          <details class="guide-help" id="separateModem" hidden>
+            <summary>Advanced · Update the APRS modem</summary>
+            <p>If APRS Info already shows <strong>V1.0.15X</strong>, install H9 Toolbox above. To update the modem once, use the temporary updater, verify the new modem version, then return here to install H9 Toolbox.</p>
+            <a href="?release=0.1.10-rc.15&amp;setup=modem">Open the one-time APRS modem updater</a>
           </details>
           <details class="stock-install" id="optStock">
             <summary>Advanced · Install stock firmware <span class="selected-badge" aria-hidden="true" hidden>Selected</span></summary>
@@ -218,6 +225,7 @@
               <li>Turn on Bluetooth on the radio. Download and unzip the bridge on your computer, open the README, and follow the steps to connect your packet program.</li>
             </ol>
             <div class="controls"><a class="button primary-button" href="./h9-kiss-bridge.zip" download>Download KISS bridge and README</a></div>
+            <p id="finishModemSetup" hidden>After APRS Info shows <strong>V1.0.15X</strong>, return to <a href="./">the current installer</a> to install H9 Toolbox and reclaim the staging space.</p>
             <p>The bridge connects the radio over Bluetooth and provides direct KISS TCP plus built-in AGWPE for Pat and Paracon. The ZIP includes setup instructions.</p>
             <p>If APRS Info stays on <strong>Querying…</strong> after a normal restart, use the <a href="https://github.com/melidosian/h9toolbox/blob/dev/firmware-research/kiss-tnc/README.md#aprs-modem">Windows APRS recovery instructions</a>.</p>
           </details>
@@ -245,6 +253,6 @@
     </main>
     <footer><div class="footer-links">H9 Toolbox <span>Independent, experimental software · <a href="https://github.com/melidosian/h9toolbox">Source on GitHub</a></span></div><p class="ai-disclosure"><strong>AI disclosure:</strong> H9 Toolbox was entirely and responsibly AI generated under human direction. The full browser install and restore flow has been tested on one TD-H9 from macOS.</p></footer>
   </div>
-  <script type="module" src="./update.js?v=20261206rc15"></script>
+  <script type="module" src="./update.js?v=20261211v011"></script>
 </body>
 </html>

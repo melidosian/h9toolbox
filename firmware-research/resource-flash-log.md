@@ -6713,3 +6713,18 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   cover split LCD transfers, pixel coverage, resets, fragmented USB
   replies, frame changes, cursor mismatch and PNG integrity. Boot, display
   timing and USB capture still need a physical TD-H9 check.
+
+### v0.1.11 main firmware and one-time modem setup
+
+- The four v0.1.11 builds use the old main-app modem staging slot at
+  app+`0xA6940` for the 946-byte screenshot service. All four far payloads
+  match the corresponding RC15 builds that omitted the optional stage.
+  The existing KISS transport and modem UART logic stay available.
+- PTT+2 HID programs main flash. The separate modem's updater runs on
+  PTT+7 using the internal UART. A radio that already reports V1.0.15X can
+  install v0.1.11 directly. The installer offers the pinned RC15 payload
+  as a temporary setup when needed. Installing v0.1.11 after that rewrites
+  the old staging sectors in main flash and preserves the modem image.
+- The far-install host test starts from the bundled RC15 full stage and
+  verifies it is erased by the v0.1.11 destination. Physical screenshot
+  capture and the complete installer transition await a TD-H9.

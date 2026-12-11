@@ -46,6 +46,7 @@ for release in "$loader"/releases/*/; do
   cp "$release"/apps/* "dist/apps/catalog/$version/"
 done
 python3 scripts/package-kiss-bridge.py
+python3 scripts/package-h9-cli.py dist/firmware-update/h9-cli.zip
 
 sed -e "s|id=\"optBuild\">|id=\"optBuild\" data-release-firmware data-next-firmware data-33cm-firmware=\"$site_release\" data-feature-release=\"$site_release\">|" \
   -e "s|H9 Toolbox Firmware v0.1.5|H9 Toolbox Firmware v$site_release|g" \

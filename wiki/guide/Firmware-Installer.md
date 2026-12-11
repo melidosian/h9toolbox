@@ -4,18 +4,19 @@ The H9 Toolbox installer writes verified firmware to a USB-C TD-H9 over WebHID. 
 
 ## Choose a build
 
-Each preset selects features of the displayed firmware version. Full is preselected for a fresh visit to the RC11 installer.
+Each preset selects features of the displayed firmware version. Full is preselected.
 
-| Preset | Quick Change | Experimental 33 cm controls | APRS modem updater |
-| --- | --- | --- | --- |
-| Full | On | On | On |
-| Ham | On | Off | On |
-| GMRS | On | Off | Off |
-| Custom | Your choice | Your choice | Your choice |
+| Preset | Quick Change | Experimental 33 cm controls |
+| --- | --- | --- |
+| Full | On | On |
+| Ham / GMRS | On | Off |
+| Custom | Your choice | Your choice |
 
-Core Toolbox features remain included. The app loader, long channel names, Bluetooth packet support, persistent APRS messages, and channel editor are examples shown in the installer. Choosing Ham or GMRS sets a feature preset. Set the radio's own Ham, GMRS, or Normal operating mode on the radio. The experimental 33 cm controls expose a separate `900TX` setting that defaults to Off. [Compatibility and variants](../reference/Firmware-Compatibility.md) · [Radio controls](Radio-Controls.md)
+The app loader, long channel names, Bluetooth packet support, persistent APRS messages, channel editor, and USB screenshots are included in every v0.1.11 build. Set Ham, GMRS, or Normal operating mode on the radio. The experimental 33 cm controls expose a separate `900TX` setting that defaults to Off. [Compatibility and variants](../reference/Firmware-Compatibility.md) · [Radio controls](Radio-Controls.md)
 
-The APRS modem updater option stages an on-radio update for the separate modem. Complete the optional keypad process after installing the main firmware if you want the full KISS path. [KISS and packet radio](KISS-and-Packet-Radio.md)
+Use **Advanced · Update the APRS modem** for one-time setup if you need
+the patched modem for KISS. Radios that already report **V1.0.15X** can
+install v0.1.11 directly. [KISS and packet radio](KISS-and-Packet-Radio.md)
 
 ## Connect, review, and install
 
@@ -39,10 +40,11 @@ Each block represents 4 KiB. Select or focus a block to inspect its state and ad
 | Protected | The sector is deliberately outside the installable regions. |
 | Interrupted | A previous write to the sector may have stopped partway. |
 
-RC11 uses a matching main firmware and far-flash payload. The updater verifies both firmware regions. A different preset may change the bytes and sectors written while the release label stays the same. The channel/settings image and the app resource slot have separate tools. [Flash map implementation](../../dist/firmware-update/flash-map.mjs) · [Storage and privacy](../reference/Storage-and-Privacy.md)
+The updater verifies the matching main firmware and far-flash payload. A different preset may change the bytes and sectors written while the release label stays the same. The channel/settings image and the app resource slot have separate tools. [Flash map implementation](../../dist/firmware-update/flash-map.mjs) · [Storage and privacy](../reference/Storage-and-Privacy.md)
 
 ## After the restart
 
-Check **Setup → About**, if installed, for the firmware marker. About v1.3 shows the options included in each RC11 and RC12 preset. If RC11 shows five **UNKNOWN** rows, update About in the matching App Manager catalog. Update APRS for RC11's transmit review. [APRS](../apps/aprs.md)
+Update **About** from the matching App Manager and open **Setup → About**
+to check the firmware version and build options. Use the [H9 CLI](../../firmware-research/screenshot/README.md) for USB screenshots.
 
 [Installer source](../../dist/firmware-update/index.html) · [Recover after an interrupted update](Backup-and-Recovery.md) · [Wiki home](../Home.md)

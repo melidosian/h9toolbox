@@ -292,12 +292,35 @@ const rc15Builds = {
     farSha256: 'a3d7fe69345d7b7fb3bdafdb0d566c142d43271d6629bec89bbdee97b6e87668',
   },
 };
+const v011Builds = {
+  '': {
+    packageSha256: '681c2211b86f7e3b08fc1d2742f6a6e2fbac84a666dabf167a9d5c07586433f8',
+    imageSha256: 'a513d363e567fbb5be55c009fbac591971a5a1c39fe8e5c290e995efb407a285',
+    farSha256: 'a989cdcee7cb02d936d63a9da0ef709f0cffda3348ea1feaabf7cd55de6c43ce',
+  },
+  '-no-33cm': {
+    packageSha256: 'c506b5ee25153ae86746d8cb9b7c2d30f8c71be8bdf977fec3f705ff89dad4a9',
+    imageSha256: '0e43e9deae5533ba509640eb60ecbec98672e5f7eee49529573c5824588e7a02',
+    farSha256: '76bd87ddfd277ecf824312a6956776b93754de883137e84507ad2f8759f9a4cd',
+  },
+  '-no-quick': {
+    packageSha256: '785588b035e71c61f7288e833975bf974d2a8642ba8ee8061331ff10b2fc7efe',
+    imageSha256: '29939583f1d50d4081478b9aaa7e84e6f2cbd5a58492a090f2c890285cf3fc91',
+    farSha256: '4c3c1f7f4fbb20c51a97aafca951e3b30275b93a5a0c5379ed3ef5aaba0554be',
+  },
+  '-no-quick-no-33cm': {
+    packageSha256: 'a7a0d70fc57eb478e52020db8c8a17f39fb49a61e79fd790789b1571e84393df',
+    imageSha256: 'b8608dc03868af7dd6e869261f417386b232e1ac6109be062491609be9b1d60d',
+    farSha256: 'a3d7fe69345d7b7fb3bdafdb0d566c142d43271d6629bec89bbdee97b6e87668',
+  },
+};
 const featureBuilds = {
   '0.1.10-rc.10': rc10Builds,
   '0.1.10-rc.11': rc11Builds,
   '0.1.10-rc.12': rc12Builds,
   '0.1.10-rc.14': rc14Builds,
   '0.1.10-rc.15': rc15Builds,
+  '0.1.11': v011Builds,
 };
 const bandVersions = ['0.1.8', '0.1.9', '0.1.10-rc.2', ...Object.keys(featureBuilds)];
 
@@ -307,6 +330,10 @@ export function availableBandVersions(latest) {
 
 export function supportsFeatureSelection(version) {
   return Object.hasOwn(featureBuilds, version);
+}
+
+export function supportsBundledModem(version) {
+  return !supportsFeatureSelection(version) || Object.hasOwn(featureBuilds[version], '-no-modem');
 }
 
 function buildForFeatures(version, suffix) {
@@ -327,8 +354,10 @@ function buildForFeatures(version, suffix) {
 export function selectCombinedBuild({ quickControls = false, band33cm = false, includeModem = true,
   allow33cm = false, bandVersion = '0.1.8', featureRelease } = {}) {
   if (supportsFeatureSelection(featureRelease || bandVersion)) {
-    const suffix = `${quickControls ? '' : '-no-quick'}${band33cm ? '' : '-no-33cm'}${includeModem ? '' : '-no-modem'}`;
-    return buildForFeatures(featureRelease || bandVersion, suffix);
+    const version = featureRelease || bandVersion;
+    const modemSuffix = supportsBundledModem(version) && !includeModem ? '-no-modem' : '';
+    const suffix = `${quickControls ? '' : '-no-quick'}${band33cm ? '' : '-no-33cm'}${modemSuffix}`;
+    return buildForFeatures(version, suffix);
   }
   if (band33cm && !allow33cm) throw new Error('Experimental 33 cm controls are unavailable in this firmware release.');
   if (band33cm && !quickControls) throw new Error('Experimental 33 cm controls require Quick Change.');

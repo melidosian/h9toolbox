@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { selectCombinedBuild, supportsFeatureSelection } from '../dist/firmware-update/combined-builds.mjs';
+import { selectCombinedBuild, supportsBundledModem, supportsFeatureSelection } from '../dist/firmware-update/combined-builds.mjs';
 
 const loader = 'firmware-research/module-loader';
 const version = readFileSync(join(loader, 'VERSION'), 'utf8').trim();
@@ -29,13 +29,14 @@ assert.ok(readText('dist/index.html').includes(`In v${version},`), 'Homepage ver
 assert.ok(supportsFeatureSelection(version), `Installer has no feature builds for ${version}`);
 const manifest = JSON.parse(readText(join(release, 'builds.json')));
 const variants = new Map(manifest.map(row => [row.id, row]));
+const modemOptions = supportsBundledModem(version) ? [true, false] : [false];
 assert.equal(variants.size, manifest.length, 'Duplicate release manifest entry');
 for (const quickControls of [true, false]) {
   for (const band33cm of [true, false]) {
-    for (const includeModem of [true, false]) {
+    for (const includeModem of modemOptions) {
       const build = selectCombinedBuild({ featureRelease: version, quickControls, band33cm, includeModem });
       assert.equal(build.catalog, version, build.id);
-      if (quickControls && band33cm && includeModem) assert.equal(build.id, version, 'Full preset');
+      if (quickControls && band33cm && includeModem === modemOptions[0]) assert.equal(build.id, version, 'Full preset');
       const row = variants.get(build.id);
       assert.ok(row, `Missing or duplicate combination: ${build.id}`);
       variants.delete(build.id);

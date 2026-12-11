@@ -11,7 +11,7 @@ const usage = `Usage:
   node scripts/h9.mjs dump --device ID --output FILE [--python PATH]
   node scripts/h9.mjs report FILE [FILE ...]
 
-Screenshots use USB serial and the screenshot bench firmware. Live RAM
+Screenshots use USB serial and H9 Toolbox v0.1.11 or later. Live RAM
 dumps use Bluetooth and the s2-ram research firmware.
 `;
 

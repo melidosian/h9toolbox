@@ -31,7 +31,7 @@ class SerialPort:
 def status(radio, address):
     reply = radio.read_block(address)
     if reply[:4] != b"H9SS":
-        raise RuntimeError("This radio did not advertise screenshot support. Install the matching screenshot bench firmware pair.")
+        raise RuntimeError("This radio did not advertise screenshot support. Install H9 Toolbox v0.1.11 or a later release with screenshot support.")
     if reply[4:8] != bytes((1, WIDTH, HEIGHT, 1)):
         raise RuntimeError("Unsupported screenshot protocol, dimensions or pixel format.")
     generation, covered, cursor = unpack_from("<IHH", reply, 8)

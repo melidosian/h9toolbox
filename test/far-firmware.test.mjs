@@ -63,3 +63,17 @@ test('skip-backup flashes the bounded far region and recognizes a verified reins
   const reinstall = await planFarFirmwareWithoutBackup(hid, candidate);
   assert.deepEqual(reinstall.work, []);
 });
+
+test('v0.1.11 erases the temporary RC15 modem stage during the normal install', async () => {
+  const { flash, hid } = await radio();
+  const releases = new URL('../firmware-research/module-loader/releases/', import.meta.url);
+  const staged = await readFile(new URL('0.1.10-rc.15/h9-toolbox-v0.1.10-rc.15-far.bin', releases));
+  const release = new Uint8Array(await readFile(new URL('0.1.11/h9-toolbox-v0.1.11-far.bin', releases)));
+  const stageAddress = 0xf8c10;
+  flash.set(staged, FAR_START);
+  assert.notEqual(flash[stageAddress], 0xff);
+  const plan = await planFarFirmwareWithoutBackup(hid, release);
+  await writeFarFirmware(hid, plan, () => {}, () => {});
+  assert.deepEqual(flash.slice(FAR_START, FAR_END), release);
+  assert.ok(flash.subarray(stageAddress, RESIDENT_START).every(byte => byte === 0xff));
+});

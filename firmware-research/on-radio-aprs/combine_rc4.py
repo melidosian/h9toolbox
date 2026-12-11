@@ -57,6 +57,8 @@ def build_combined(base: Path, stock_path: Path, output: Path, version: str | No
         # scheduler. Keep the pinned RC4 workflow for reproducing RC5.
         loader = json.loads((base / "h9_toolbox_modules-manifest.json").read_text())
         firmware, menu = loader["firmware"], loader["far_menu"]
+        if firmware.get("screenshot"):
+            raise ValueError("This build uses the staging space for screenshots. Update the modem separately.")
         resident = firmware["resident_beacon"]
         package_sha = firmware["package_sha256"]
         heap_end = int(firmware["heap_end"], 16)
