@@ -8,12 +8,10 @@ the radio powered on normally, connect it over USB-C and run
 Update **About** through App Manager to see v0.1.11 and the installed
 firmware options.
 
-If **APRS Info** shows **V1.0.15X**, install v0.1.11 directly. To update
-the modem, open **Advanced → Update the APRS modem** in the firmware
-installer. Use **PTT + 2** to install the temporary RC15 updater, then
-**PTT + 7** to apply the modem image. After confirming **V1.0.15X**, use
-the current installer to replace the temporary firmware with v0.1.11.
-The modem keeps its installed image.
+Install v0.1.11 directly. For an older modem that needs the KISS packet
+fix, use **APRS modem setup for KISS** and update the modem separately
+with **PTT + 7** over USB on Windows. A modem already running **V1.0.15X**
+has the packet fix. [Modem instructions](../../../kiss-tnc/README.md#aprs-modem)
 
 Follow the [rebuild instructions](../0.1.10-rc.11/README.md#rebuild-the-firmware-pairs)
 with `release=0.1.11`, skipping `combine_rc4.py`. Use the four loader

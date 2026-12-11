@@ -89,6 +89,8 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.match(updater, /<input id="exactBackup" type="checkbox" disabled>/);
   assert.match(updater, /<input type="checkbox" id="includeModem" checked>/);
   assert.match(updater, /id="flashMap"/);
+  assert.match(updater, /id="aprsModemUpdate" href="https:\/\/github\.com\/[^"]+#aprs-modem"/);
+  assert.doesNotMatch(updater, /setup=modem/);
   assert.doesNotMatch(updater, /id="skipBackup"/);
   await assert.rejects(stat(join(site, 'dist/aprs-update/index.html')), { code: 'ENOENT' });
   const zip = join(site, 'dist/firmware-update/h9-desktop-backup.zip');
@@ -216,6 +218,8 @@ test('production and staging publish the firmware and catalog pinned by their ch
   assert.ok(stagedUpdater.includes(`data-feature-release="${stagingRelease}"`));
   assert.ok(stagedUpdater.includes(`Load H9 Toolbox v${stagingRelease}`));
   assert.ok(stagedUpdater.includes(`update your installed apps in <a href="../apps/?catalog=${stagingRelease}">App Manager</a>`));
+  assert.match(stagedUpdater, /id="aprsModemUpdate" href="\.\.\/aprs-update\/#usb-update"/);
+  assert.doesNotMatch(stagedUpdater, /setup=modem/);
   const stagedApps = await readFile(join(site, 'dist/apps/index.html'), 'utf8');
   assert.ok(stagedApps.includes('data-legacy-dev-catalog'));
   assert.ok(stagedApps.includes(`data-33cm-catalog="${stagingRelease}"`));

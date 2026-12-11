@@ -4,7 +4,7 @@
 
 - The H9 CLI captures the radio display over USB-C as a 160 × 128 PNG. Screenshot support is built into all installer presets.
 - The CLI also includes Bluetooth device discovery, RAM dumping on the RAM research firmware, and offline heap reports.
-- APRS modem setup is a one-time step under **Advanced → Update the APRS modem**. Installing v0.1.11 reuses the temporary staging space and preserves the modem's installed firmware.
+- **APRS modem setup for KISS** links to the independent Windows USB update. The current H9 Toolbox firmware stays installed during modem setup.
 - **About v1.6** shows the v0.1.11 firmware version and the installed build options.
 
 ## H9 Toolbox Firmware v0.1.10-rc.15

@@ -38,7 +38,9 @@ const priorDevBuild = {
 };
 const firmwareOption = $('optBuild');
 const query = new URLSearchParams(location.search);
-const requestedRelease = query.get('release') ?? '';
+const legacyModemShortcut = query.get('setup') === 'modem' && query.get('release') === '0.1.10-rc.15';
+const requestedRelease = legacyModemShortcut ? '' : query.get('release') ?? '';
+if (legacyModemShortcut) $('separateModem').open = true;
 const useLegacyDevBuild = firmwareOption.hasAttribute('data-legacy-dev-firmware') && requestedRelease === '0.1.5';
 const useRc = firmwareOption.hasAttribute('data-release-firmware') && !useLegacyDevBuild;
 const allow33cm = useRc && firmwareOption.hasAttribute('data-33cm-firmware');
@@ -53,8 +55,6 @@ const selectableVersions = ['0.1.6', '0.1.6-rc.4', '0.1.6-rc.5', '0.1.7', ...ban
 const requestedVersion = selectableVersions.includes(requestedBase) ? requestedBase : '';
 const featureRelease = requestedFeatureRelease || (useRc && !requestedVersion ? advertisedFeatureRelease : null);
 const bundledModem = supportsBundledModem(featureRelease);
-const modemSetup = requestedFeatureRelease === '0.1.10-rc.15' && requestedRelease === requestedFeatureRelease &&
-  query.get('setup') === 'modem';
 const historicalFeatures = Boolean(useRc && advertisedFeatureRelease && requestedVersion && requestedVersion !== advertisedFeatureRelease);
 const latestLegacyBandVersion = bandVersions.filter(version => !supportsFeatureSelection(version)).at(-1);
 const bandVersion = bandVersions.includes(requestedVersion) ? requestedVersion
@@ -112,8 +112,6 @@ if (useRc) {
   for (const id of ['coreFeatures', 'radioFeatures']) $(id).hidden = false;
   $('buildProfiles').hidden = historicalFeatures;
   $('rcPreviewLink').hidden = !historicalFeatures;
-  $('modemSetupNote').hidden = !modemSetup;
-  $('separateModem').hidden = bundledModem;
   $('packetFeatures').open = false;
   $('packetFeatures').hidden = !bundledModem;
   $('screenshotFeature').hidden = bundledModem;
@@ -144,8 +142,8 @@ if (useRc) {
   }
   const preset = Object.keys(presetOptions).find(name => featureControls.every(input => input.checked === presetOptions[name][input.id]));
   $(`${preset || 'custom'}Build`).checked = true;
-  firmwareOption.querySelector('small').textContent = modemSetup ? 'Temporary firmware for updating the APRS modem.'
-    : historicalFeatures ? 'This link opens a previous firmware release.' : 'Choose a preset or adjust individual features.';
+  firmwareOption.querySelector('small').textContent = historicalFeatures
+    ? 'This link opens a previous firmware release.' : 'Choose a preset or adjust individual features.';
 } else if (useLegacyDevBuild) {
   firmwareOption.querySelector('strong').textContent = legacyDevBuild.label;
   firmwareOption.querySelector('small').textContent = 'Includes the Toolbox app loader, Bluetooth packet support, SmartBeacon, timed APRS beacons, and APRS Mute.';
@@ -867,8 +865,7 @@ async function performWrite(direction) {
     if (aprsStage) aprs = await writePreparedStage(aprsStage);
     $('planState').textContent = `Radio checked: ${work.length} sector(s) to ${direction === 'update' ? 'write' : 'restore'}${checked.interrupted ? ', including one interrupted sector' : ''}.`;
     $('unlock-kiss').hidden = aprs !== 'ready';
-    $('unlock-kiss').open = modemSetup && aprs === 'ready';
-    $('finishModemSetup').hidden = !modemSetup || aprs !== 'ready';
+    $('unlock-kiss').open = false;
     $('kissGate').hidden = aprs !== 'occupied';
     if (restoringFar && !work.length) {
       phase('Restoring and verifying the far firmware');

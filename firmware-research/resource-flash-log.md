@@ -6728,3 +6728,11 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
 - The far-install host test starts from the bundled RC15 full stage and
   verifies it is erased by the v0.1.11 destination. Physical screenshot
   capture and the complete installer transition await a TD-H9.
+
+- The installer now links to standalone modem setup instead of selecting the
+  RC15 main firmware. The Windows PTT+7 USB command-line path previously
+  verified on an H9 leaves main firmware installed. The browser updater
+  continues to block macOS writes because both native and Web Serial
+  transfers previously acknowledged every block yet left the modem unable
+  to boot. Old setup links to RC15 show the current installer with modem
+  setup expanded.

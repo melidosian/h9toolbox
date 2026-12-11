@@ -47,10 +47,10 @@ hold **Back** for the app menu. [Radio controls](wiki/guide/Radio-Controls.md)
    then open **Setup → About** on the radio to see the installed version
    and build options. [About guide](wiki/apps/about.md)
    [App Manager](https://h9toolbox.com/apps/)
-4. If you need to update an older APRS modem for KISS TNC, open
-   **Advanced · Update the APRS modem** in the installer. After verifying
-   **V1.0.15X**, install the current main firmware. Radios already running
-   **V1.0.15X** can install directly.
+4. To update an older APRS modem for KISS TNC, leave H9 Toolbox installed
+   and follow **APRS modem setup for KISS**. The separate USB update uses
+   **PTT + 7** on Windows. A modem already running **V1.0.15X** is ready.
+   [Modem update instructions](wiki/guide/KISS-and-Packet-Radio.md#install-the-main-firmware-and-update-the-modem)
 
 Optional backups use pinned Type-C stock references for v1.0.23, v1.0.24,
 v1.0.27, v1.0.28, v1.0.29, v1.0.32, v1.0.33 and v1.0.38. The updater

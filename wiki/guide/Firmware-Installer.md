@@ -14,9 +14,9 @@ Each preset selects features of the displayed firmware version. Full is preselec
 
 The app loader, long channel names, Bluetooth packet support, persistent APRS messages, channel editor, and USB screenshots are included in every v0.1.11 build. Set Ham, GMRS, or Normal operating mode on the radio. The experimental 33 cm controls expose a separate `900TX` setting that defaults to Off. [Compatibility and variants](../reference/Firmware-Compatibility.md) · [Radio controls](Radio-Controls.md)
 
-Use **Advanced · Update the APRS modem** for one-time setup if you need
-the patched modem for KISS. Radios that already report **V1.0.15X** can
-install v0.1.11 directly. [KISS and packet radio](KISS-and-Packet-Radio.md)
+Install v0.1.11 directly. If you need the modem packet fix for KISS, open
+**APRS modem setup for KISS** below the installer and use the separate
+Windows USB procedure. [KISS and packet radio](KISS-and-Packet-Radio.md)
 
 ## Connect, review, and install
 

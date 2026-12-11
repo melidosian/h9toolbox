@@ -21,7 +21,7 @@
     <main class="firmware-main">
       <section class="intro">
         <h1>APRS modem update</h1>
-        <p>Update the packet radio modem in your USB-C TD-H9. If an update was already loaded onto your radio, you can finish from the keypad. For a USB update, use Chrome or Edge on a Windows computer.</p>
+        <p>Update the APRS modem with your current H9 Toolbox firmware installed. If APRS Info shows <strong>V1.0.15X</strong>, your modem already has the packet fix. For a USB update, use Chrome or Edge on a Windows computer.</p>
         <div class="controls aprs-paths">
           <a class="button ghost" href="#on-radio">Update from the radio</a>
           <a class="button ghost" href="#usb-update">Update with a USB cable</a>
@@ -41,6 +41,7 @@
       <section class="card" id="usb-update" aria-labelledby="images-title">
         <div class="card-head"><div><h2 id="images-title">USB step 1. Save the recovery file</h2></div></div>
         <p class="aprs-copy">Use desktop Chrome or Edge on Windows. Charge the radio and have a USB-C cable that carries data. Mac browsers can download the recovery file. For writing on macOS, use the <a href="#on-radio">staged update on the radio</a> if your H9 has one.</p>
+        <p class="aprs-copy">For the procedure tested on a physical H9, use the <a href="https://github.com/melidosian/h9toolbox/blob/dev/firmware-research/kiss-tnc/README.md#aprs-modem">Windows command-line instructions</a>.</p>
         <ol class="instructions aprs-steps">
           <li>Click <strong>Load firmware files</strong>. Wait for the page to verify the packet firmware and the original APRS firmware.</li>
           <li>Click <strong>Save stock recovery file</strong>. Keep <strong>APRS-1.0.15.bin</strong> in your Downloads folder or somewhere easy to find.</li>
