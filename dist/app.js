@@ -34,6 +34,7 @@ let writeChar = null;
 let notifyChar = null;
 let usbSession = null;
 let sparseSerialWrites = false;
+let usbWriteCapability = 'unchecked';
 let radioBackup = null;
 let baseline = null;
 let edited = null;
@@ -74,6 +75,9 @@ function refreshNavigation(connected) {
   $('reconnectStep').textContent = connected ? 'Change connection →' : 'Connect radio →';
   $('writeDisconnected').hidden = connected;
   $('usbWriteUnavailable').hidden = !(usbSession && !sparseSerialWrites);
+  $('usbWriteUnavailable').textContent = usbWriteCapability === 'read-only'
+    ? 'This firmware supports USB-C backups. Switch to Bluetooth to write changes.'
+    : 'USB-C write support has not been confirmed. Read the radio again or switch to Bluetooth to write changes.';
 }
 
 function showStep(index) {
@@ -271,9 +275,36 @@ async function probeCloneCapabilities() {
   try {
     return {...await readCloneCapabilities(labelRadio), resync: false};
   } catch (error) {
-    log(`Channel long-name probe did not respond (${error.message}).`);
+    log(`${usbSession ? 'USB-C' : 'Bluetooth'} clone capability probe (0x3F00) failed: ${error.message}`);
     return {longNames: false, sparseSerialWrites: false, resync: true};
   }
+}
+
+// USB write support comes from the clone capability reply, independently of
+// the boot-logo service. A failed transport/framing read gets one clean retry;
+// a complete unrecognized reply is not positive capability evidence.
+async function probeProgrammerCapabilities(reenter) {
+  let result = await probeCloneCapabilities();
+  if (!usbSession) return result;
+  if (result.resync) {
+    log('USB-C clone capability probe: retrying once in a clean programming session.');
+    await reenter();
+    result = await probeCloneCapabilities();
+  }
+  sparseSerialWrites = result.sparseSerialWrites;
+  if (sparseSerialWrites) {
+    usbWriteCapability = 'supported';
+    log('USB-C clone capability: H9LN supports writing changed blocks.');
+  } else if (result.longNames) {
+    usbWriteCapability = 'read-only';
+    log('USB-C clone capability: H9LN reply received, but firmware does not advertise USB-C writes.');
+  } else {
+    usbWriteCapability = 'unconfirmed';
+    log(result.resync
+      ? 'USB-C clone capability: no valid transport reply after retry; writing is disabled.'
+      : 'USB-C clone capability: H9LN reply missing or unrecognized; writing is disabled.');
+  }
+  return result;
 }
 
 async function readChannelLongNames(image) {
@@ -419,6 +450,7 @@ function clearConnection() {
   notifyChar = null;
   usbSession = null;
   sparseSerialWrites = false;
+  usbWriteCapability = 'unchecked';
   resourceRadio = null;
   toolbox = null;
   incoming = [];
@@ -487,7 +519,11 @@ async function readRadio() {
       }
     }
     let names = null;
-    if (toolbox) {
+    if (usbSession) {
+      sparseSerialWrites = false;
+      usbWriteCapability = 'unconfirmed';
+    }
+    if (toolbox || usbSession) {
       try {
         if (!entered) {
           await new Promise(resolve => setTimeout(resolve, 300));
@@ -495,8 +531,12 @@ async function readRadio() {
           entered = true;
           if (!same(nameIdent, ident)) throw new Error('Radio changed before reading channel long names.');
         }
-        const capabilities = await probeCloneCapabilities();
-        sparseSerialWrites = capabilities.sparseSerialWrites;
+        const capabilities = await probeProgrammerCapabilities(async () => {
+          await exitProgramming(); entered = false;
+          await new Promise(resolve => setTimeout(resolve, 300));
+          const checkedIdentity = await enterProgramming(); entered = true;
+          if (!same(checkedIdentity, ident)) throw new Error('Radio changed before retrying the USB-C clone capability probe.');
+        });
         if (capabilities.longNames) names = await readChannelLongNames(image);
       } catch (error) {
         log(`Channel long names could not be read (${error.message}). The radio image is available.`);
@@ -1107,20 +1147,30 @@ async function writeChanges() {
     let entered = false;
     let writes = 0;
     try {
-      status('Checking radio before writing changes…');
+      status(`Checking radio before writing changes over ${usbSession ? 'USB-C' : 'Bluetooth'}…`);
       let ident = await enterProgramming(); entered = true;
       if (!same(ident, baseline.slice(0, 8))) throw new Error(`Radio mode differs from backup (${modeNames[ident[7]]} vs ${modeName(baseline)}). No data written.`);
       const verifiedNames = [];
       if (usbSession || names.length) {
-        const capability = await probeCloneCapabilities();
-        if (usbSession && !capability.sparseSerialWrites) {
+        if (usbSession) {
           sparseSerialWrites = false;
-          throw new Error('This firmware supports USB-C reads only. Connect over Bluetooth to write changes.');
+          usbWriteCapability = 'unconfirmed';
+        }
+        const capability = await probeProgrammerCapabilities(async () => {
+          await exitProgramming(); entered = false;
+          await new Promise(resolve => setTimeout(resolve, 300));
+          ident = await enterProgramming(); entered = true;
+          if (!same(ident, baseline.slice(0, 8))) throw new Error('Radio mode differs from backup. No data written.');
+        });
+        if (usbSession && !capability.sparseSerialWrites) {
+          throw new Error(capability.longNames
+            ? 'This firmware supports USB-C reads only. Connect over Bluetooth to write changes.'
+            : 'USB-C write support could not be verified. No data written. Read the radio again or switch to Bluetooth.');
         }
         if (!capability.longNames && names.some(change => !change.implicit)) {
           throw new Error('Upgrade to H9 Toolbox Firmware with channel long-name support before writing these changes.');
         }
-        if (capability.resync) {
+        if (capability.resync && !usbSession) {
           await exitProgramming(); entered = false;
           await new Promise(resolve => setTimeout(resolve, 300));
           ident = await enterProgramming(); entered = true;

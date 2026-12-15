@@ -1,0 +1,226 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {writeChannel} from '../dist/channel.mjs';
+
+const page = new URL('../dist/programmer/index.html', import.meta.url);
+const markup = await readFile(page, 'utf8');
+const entry = new URL(markup.match(/<script type="module" src="([^"]*app\.js[^"]*)"/)[1], page);
+const source = (await readFile(entry, 'utf8')).replace(/from '(\.\/[^']+)'/g, (_, path) =>
+  `from '${new URL(path, entry).href}'`);
+
+function newElement() {
+  return {
+    value: '', checked: false, hidden: false, disabled: false, dataset: {}, style: {},
+    children: [], options: [], handlers: {}, classList: {toggle() {}},
+    append(...nodes) { this.children.push(...nodes); },
+    prepend(node) { this.children.unshift(node); },
+    replaceChildren(...nodes) { this.children = nodes; },
+    add(option) { this.options.push(option); },
+    addEventListener(type, handler) { this.handlers[type] = handler; },
+    setAttribute() {}, querySelector() { return newElement(); }, querySelectorAll() { return []; },
+  };
+}
+async function openProgrammer() {
+  const elements = new Map();
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, newElement());
+    return elements.get(id);
+  };
+  // Load the actual programmer module and run its registered user-facing
+  // handlers; substitute only the hardware handshake and block transport.
+  const mock = `
+    export function useMockRadio(image, {
+      usb = false, usbWrite = false, names = null, logo = Boolean(names),
+      capabilities = [],
+    } = {}) {
+      let writeCount = 0, probeCount = 0, enterCount = 0;
+      usbSession = usb ? {name: 'Mock USB-C'} : null;
+      device = usb ? null : {name: 'Mock Bluetooth', gatt: {connected: true}};
+      writeChar = notifyChar = usb ? null : {};
+      enterProgramming = async () => { enterCount++; return image.slice(0, 8); };
+      exitProgramming = async () => {};
+      probeToolbox = async () => ({status: logo ? {} : null});
+      labelRadio.readBlock = async address => {
+        if (address !== 0x3f00) throw new Error('Unexpected capability address');
+        const reply = capabilities[probeCount++] ?? (names || usbWrite ? (usbWrite ? 'write' : 'read-only') : 'unrecognized');
+        if (reply instanceof Error) throw reply;
+        const bytes = new Uint8Array(32);
+        if (reply === 'write' || reply === 'read-only') bytes.set([0x48, 0x39, 0x4c, 0x4e, 1, 0, 0, Number(reply === 'write')]);
+        return bytes;
+      };
+      fastImage = async () => image.slice();
+      readChannelLongNames = async () => names;
+      readBlock = async address => image.slice(address + 8, address + 40);
+      writeBlock = async (address, bytes) => { writeCount++; image.set(bytes, address + 8); };
+      refresh();
+      return Object.assign(() => writeCount, {probes: () => probeCount, enters: () => enterCount});
+    }
+    export function stateForTest() {
+      return {baseline, edited, baselineLongNames, editedLongNames, changed: changedBlocks(), names: pendingLongNames()};
+    }
+  `;
+  const prior = {};
+  for (const [key, value] of Object.entries({
+    document: {getElementById: get, createElement: newElement, createDocumentFragment: newElement, addEventListener() {}},
+    window: {addEventListener() {}}, location: {href: page.href}, navigator: {bluetooth: {}, serial: {}},
+    Option: class {constructor(text, value) { Object.assign(this, {text, value, dataset: {}}); }},
+  })) {
+    prior[key] = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, {configurable: true, value});
+  }
+  const cleanup = () => {
+    for (const [key, descriptor] of Object.entries(prior)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  };
+  try {
+    const app = await import(`data:text/javascript;base64,${Buffer.from(source + mock).toString('base64')}#${Math.random()}`);
+    const upload = async image => {
+      const target = {files: [{name: 'synthetic.img', arrayBuffer: async () => image.slice().buffer}], value: 'synthetic.img'};
+      await get('openFile').handlers.change({target});
+      assert.equal(target.value, '');
+    };
+    const read = () => get('read').handlers.click();
+    const write = () => get('write').handlers.click();
+    const confirm = () => { get('riskAcknowledged').checked = true; get('riskAcknowledged').handlers.change(); };
+    return {...app, get, upload, read, write, confirm, cleanup};
+  } catch (error) { cleanup(); throw error; }
+}
+function image(mode = 0x48) {
+  const bytes = new Uint8Array(0x3140 + 8).fill(0xff);
+  bytes.set([0x54, 0x44, 0x48, 0x39, 0xff, 0xff, 0xff, mode]);
+  return writeChannel(bytes, 1, {name: 'TEST', rx: '146.52000', tx: '', mode: 'FM', power: 0, scan: true,
+    pttId: 0, offsetDirection: 0, scramble: 0, rxTone: {type: 'off'}, txTone: {type: 'off'}});
+}
+
+test('raw restore compares uploaded image to radio, keeps radio-only regions and valid-channel long names', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const live = image();
+  const imported = live.slice();
+  imported[8 + 0x3000] ^= 0x10;
+  imported[8 + 0x2000] ^= 0x20;
+  await ui.upload(imported);
+  assert.equal(ui.get('changeCount').textContent, 'Awaiting radio read');
+  assert.equal(ui.get('write').disabled, true);
+  const writes = ui.useMockRadio(live, {usb: true, names: new Map([[1, 'Long radio name']])});
+  await ui.read();
+  const current = ui.stateForTest();
+  assert.equal(ui.get('changeCount').textContent, '1 changed block');
+  assert.deepEqual(current.changed, [0x3000]);
+  assert.deepEqual(current.baseline, live);
+  assert.equal(current.edited[8 + 0x2000], live[8 + 0x2000]);
+  assert.equal(current.editedLongNames.get(1), 'Long radio name');
+  assert.deepEqual(current.names, []);
+  assert.match(ui.get('restoreNote').textContent, /Kept 1 block/);
+  ui.confirm();
+  assert.equal(ui.get('write').disabled, true);
+  await ui.write();
+  assert.match(ui.get('status').textContent, /USB-C reads only/);
+  assert.match(logText(ui), /H9LN reply received, but firmware does not advertise USB-C writes/);
+  assert.equal(writes(), 0);
+});
+
+test('raw restore refuses a mode mismatch before any write', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const writes = ui.useMockRadio(image(0x47), {usb: true, usbWrite: true});
+  await ui.upload(image(0x48));
+  assert.match(ui.get('status').textContent, /backup is for TD-H9 HAM mode.*GMRS mode/);
+  assert.equal(ui.get('changeCount').textContent, 'Awaiting radio read');
+  assert.equal(ui.get('write').disabled, true);
+  await ui.write();
+  assert.match(ui.get('status').textContent, /compare it with the backup before writing/);
+  assert.equal(writes(), 0);
+});
+
+test('a new read preserves staged working edits after restore comparison', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const live = image();
+  const imported = live.slice();
+  imported[8 + 0x3000] ^= 0x10;
+  ui.useMockRadio(live, {usb: true});
+  await ui.upload(imported);
+  assert.equal(ui.get('changeCount').textContent, '1 changed block');
+  const anotherRead = live.slice();
+  anotherRead[8 + 0x3000] ^= 0x20;
+  ui.useMockRadio(anotherRead, {usb: true});
+  await ui.read();
+  assert.equal(ui.stateForTest().baseline[8 + 0x3000], live[8 + 0x3000]);
+  assert.equal(ui.stateForTest().edited[8 + 0x3000], imported[8 + 0x3000]);
+  assert.match(ui.get('status').textContent, /working image is still open/);
+  assert.equal(ui.get('connectedBackup').hidden, false);
+});
+
+test('an ordinary connected backup starts a working image with no staged changes', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  ui.useMockRadio(image(), {usb: true, usbWrite: true});
+  await ui.read();
+  assert.equal(ui.get('changeCount').textContent, 'No changes');
+  assert.equal(ui.get('write').disabled, true);
+  assert.deepEqual(ui.stateForTest().baseline, ui.stateForTest().edited);
+  assert.notEqual(ui.stateForTest().baseline, ui.stateForTest().edited);
+});
+
+function logText(ui) {
+  return ui.get('log').children.map(line => line.textContent).join('\n');
+}
+
+test('USB capabilities are probed independently of the boot-logo service', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const live = image(), imported = live.slice();
+  imported[8 + 0x3000] ^= 0x10;
+  const radio = ui.useMockRadio(live, {usb: true, logo: false, usbWrite: true});
+  await ui.upload(imported);
+  ui.confirm();
+  assert.equal(radio.probes(), 1);
+  assert.equal(ui.get('write').disabled, false);
+  assert.match(logText(ui), /H9LN supports writing changed blocks/);
+});
+
+test('USB capability transport failure gets one clean-session retry', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const live = image(), imported = live.slice();
+  imported[8 + 0x3000] ^= 0x10;
+  const radio = ui.useMockRadio(live, {usb: true, logo: false,
+    capabilities: [new Error('Radio timed out'), 'write', new Error('Bad clone frame'), 'write']});
+  await ui.upload(imported);
+  ui.confirm();
+  assert.equal(radio.probes(), 2);
+  assert.equal(radio.enters(), 2);
+  assert.equal(ui.get('write').disabled, false);
+  assert.match(logText(ui), /probe .* failed: Radio timed out/);
+  assert.match(logText(ui), /retrying once in a clean programming session/);
+  await ui.write();
+  assert.equal(radio.probes(), 4);
+  assert.equal(radio.enters(), 4);
+  assert.equal(radio(), 1);
+  assert.match(logText(ui), /Checking radio before writing changes over USB-C/);
+});
+
+test('USB capability retries fail closed; a full unrecognized reply also does not authorize writes', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const live = image(), imported = live.slice();
+  imported[8 + 0x3000] ^= 0x10;
+  const radio = ui.useMockRadio(live, {usb: true, logo: false,
+    capabilities: [new Error('Radio timed out'), new Error('Radio timed out'), 'unrecognized']});
+  await ui.upload(imported);
+  ui.confirm();
+  assert.equal(radio.probes(), 2);
+  assert.equal(radio.enters(), 2);
+  assert.equal(ui.get('write').disabled, true);
+  assert.match(logText(ui), /no valid transport reply after retry; writing is disabled/);
+  await ui.write();
+  assert.equal(radio.probes(), 3);
+  assert.equal(radio.enters(), 3);
+  assert.equal(radio(), 0);
+  assert.match(logText(ui), /H9LN reply missing or unrecognized; writing is disabled/);
+  assert.match(ui.get('status').textContent, /write support could not be verified\. No data written/);
+});

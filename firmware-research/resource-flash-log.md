@@ -6765,3 +6765,15 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   modem modules together. The former browser modem-update URL redirects
   to App Manager. The standalone Windows command line remains the
   hardware-verified direct write and recovery path.
+
+### Programmer USB-C capability check (mock transport only)
+
+- USB-C clone writes are gated by bit 0 in the valid H9LN capability reply
+  at 0x3F00, independently of boot-logo detection. The Programmer previously
+  skipped this check when the unrelated boot-logo service was absent/not ready.
+- After a transport/framing failure the Programmer re-enters programming mode,
+  verifies the radio identity and retries the capability read once. A full
+  unrecognized reply and a valid zero write flag both keep writes disabled,
+  with distinct activity log reasons. The gate is checked again before writes.
+- Entry-point tests use synthetic clone images and mocked transport only. No
+  physical radio was connected, flashed, or written.
