@@ -497,7 +497,7 @@
    "name": "APRS",
    "title": "APRS",
    "description": "Browse stations and map, send APRS messages, and keep a six-message inbox/outbox across power cycles. Beacon Status shows the resident scheduler.",
-   "version": "1.1.1",
+   "version": "1.1.2",
    "category": "Radio",
    "modules": [
     {
@@ -508,33 +508,33 @@
     },
     {
      "name": ".APRS LIST",
-     "bytes": 6352,
-     "ram": 6352,
-     "crc16": "5314"
+     "bytes": 6336,
+     "ram": 6336,
+     "crc16": "1c17"
     },
     {
      "name": ".APRS INFO",
-     "bytes": 6616,
-     "ram": 6616,
-     "crc16": "349b"
+     "bytes": 6604,
+     "ram": 6604,
+     "crc16": "bb2e"
     },
     {
      "name": "APRS MAP",
-     "bytes": 6584,
-     "ram": 6584,
-     "crc16": "3f8f"
+     "bytes": 6572,
+     "ram": 6572,
+     "crc16": "760b"
     },
     {
      "name": "APRS MSG",
-     "bytes": 6672,
-     "ram": 6672,
-     "crc16": "6dc9"
+     "bytes": 6660,
+     "ram": 6660,
+     "crc16": "17c0"
     },
     {
      "name": "APRS SEND",
-     "bytes": 6692,
-     "ram": 6692,
-     "crc16": "f3c8"
+     "bytes": 6608,
+     "ram": 6608,
+     "crc16": "dd28"
     },
     {
      "name": ".APRS STORE",
@@ -567,10 +567,10 @@
     ".APRS BG"
    ],
    "file": "aprs.h9mod",
-   "bytes": 41757,
-   "ram": 6692,
+   "bytes": 41621,
+   "ram": 6660,
    "crc16": "7586",
-   "sha256": "f2285590976524e8974d2be828d8aed716f56b52c0013fec2efdbb0ff7d00b85"
+   "sha256": "c27924a8a2aaa349366ddc4aaf76160dc06c4113a3ca90cd951762286764f64f"
   },
   {
    "id": "sat_pass",

@@ -18,7 +18,8 @@ static void tick(uint32_t now_ms)
     assert(h9_rs_poll(&dispatch, &binding, H9_RS_REQUIRED, now_ms) == H9_RS_OK);
 }
 static const uint8_t position[] =
-    "\xc0\x10$GNRMC,141500.00,A,4152.6800,N,08737.8000,W,12.4,275.5,111126,,,A\r\n\xc0";
+    "\xc0\x10$GNGGA,141500.00,4152.6800,N,08737.8000,W,1,09,0.9,192.3,M,-33.0,M,,*00\r\n"
+    "$GNRMC,141500.00,A,4152.6800,N,08737.8000,W,12.4,275.5,111126,,,A\r\n\xc0";
 
 static void rmc(uint32_t now_ms)
 {
@@ -59,8 +60,10 @@ static void test_modem_input(void)
     assert(!service.status.gps.fix);
     write_dma(buffer, &head, position, sizeof position - 1);
     h9_modem_poll(&cursor, &service, buffer, &head, 15000);
+    assert(!service.status.gps.fix && cursor.next != head);
+    h9_modem_poll(&cursor, &service, buffer, &head, 15000);
     h9_bs_poll(&service, 15000);
-    assert(service.status.gps.fix && service.status.pending);
+    assert(service.status.gps.fix && service.status.pending && cursor.next == head);
     h9_modem_poll(&cursor, &service, NULL, &head, 15020);
     assert(!cursor.attached && !service.status.gps.fix && service.status.pending);
 }

@@ -359,51 +359,61 @@ static void ax25(const uint8_t *f, unsigned len)
     A->dirty = 1;
 }
 
+/* NMEA coordinates have no APRS ambiguity spaces. */
+static int gps_coord(char *p, unsigned dot, char hemi, int32_t *out)
+{
+    for (unsigned i = 0; i < dot + 3; i++)
+        if (i == dot ? p[i] != '.' : !digit(p[i])) return 0;
+    p[dot + 3] = hemi;                /* Format the first two decimals for parse_coord. */
+    return parse_coord((const uint8_t *)p, dot - 2, out);
+}
+
 /* $G?RMC,time,A,ddmm.mmmm,N,dddmm.mmmm,W,... */
 static void nmea_line(void)
 {
-    const char *f[8];
+    char *f[7];
     unsigned n = 0;
     char *p = A->nmea;
+    if (!A->gps_seen) A->dirty = 1;
     A->gps_seen = 1;
-    if (A->nmea_len < 6 || p[3] != 'R' || p[4] != 'M' || p[5] != 'C') return;
-    for (unsigned i = 0; i < A->nmea_len && n < 8; i++)
+    if (A->nmea_len < 6 || p[0] != '$' || p[3] != 'R' || p[4] != 'M' || p[5] != 'C') return;
+    for (unsigned i = 0; i < A->nmea_len && n < 7; i++)
         if (p[i] == ',') { p[i] = 0; f[n++] = p + i + 1; }
-    if (n < 7) return;
-    unsigned fix = f[1][0] == 'A';
-    const char *la = f[2], *lo = f[4];
-    if (fix && la[4] == '.' && lo[5] == '.') {      /* ddmm.mm, first two decimals */
-        uint8_t lat_s[8] = { (uint8_t)la[0], (uint8_t)la[1], (uint8_t)la[2], (uint8_t)la[3], '.', (uint8_t)la[5], (uint8_t)la[6], (uint8_t)f[3][0] };
-        uint8_t lon_s[9] = { (uint8_t)lo[0], (uint8_t)lo[1], (uint8_t)lo[2], (uint8_t)lo[3], (uint8_t)lo[4], '.', (uint8_t)lo[6], (uint8_t)lo[7], (uint8_t)f[5][0] };
-        fix = parse_coord(lat_s, 2, &A->my_lat) && parse_coord(lon_s, 3, &A->my_lon);
-    } else fix = 0;
+    unsigned fix = n == 7 && f[1][0] == 'A' && f[1][1] == 0 &&
+                   gps_coord(f[2], 4, f[3][0], &A->my_lat) &&
+                   gps_coord(f[4], 5, f[5][0], &A->my_lon);
+    if (fix) A->gps_tick = TICK;
     if (fix != A->my_fix) A->dirty = 1;
     A->my_fix = (uint8_t)fix;
 }
 
-static void gps_bytes(const uint8_t *p, unsigned len)
+static void gps_byte(char c)
 {
-    for (unsigned i = 0; i < len; i++) {
-        char c = (char)p[i];
-        if (c == '$') A->nmea_len = 0;
-        if (c == '\r' || c == '\n') { if (A->nmea_len) { A->nmea[A->nmea_len] = 0; nmea_line(); } A->nmea_len = 0; continue; }
-        if (A->nmea_len < NMEA_MAX - 1) A->nmea[A->nmea_len++] = c;
+    if (c == '$') A->nmea_len = 0;
+    if (c == '\r' || c == '\n') {
+        if (A->nmea_len) {
+            A->nmea[A->nmea_len] = 0;
+            nmea_line();
+        }
+        A->nmea_len = 0;
+    } else if (A->nmea_len < NMEA_MAX - 1) {
+        A->nmea[A->nmea_len++] = c;
     }
 }
 
 void aprs_feed(uint8_t b)
 {
     if (b == 0xC0) {
-        if (A->length) {
-            if (A->frame[0] == 0x00) ax25(A->frame + 1, A->length - 1);
-            else if (A->frame[0] == 0x10) gps_bytes(A->frame + 1, A->length - 1);
-        }
+        if (A->length && A->frame[0] == 0x00) ax25(A->frame + 1, A->length - 1);
         A->length = 0; A->escape = 0;
         return;
     }
     if (A->escape) { b = b == 0xDC ? 0xC0 : b == 0xDD ? 0xDB : b; A->escape = 0; }
     else if (b == 0xDB) { A->escape = 1; return; }
-    if (A->length < FRAME_MAX) A->frame[A->length++] = b;
+    /* A GPS frame can contain several sentences. Keep its command byte
+     * and feed the line parser directly, as the GPS app does. */
+    if (A->length && A->frame[0] == 0x10) gps_byte((char)b);
+    else if (A->length < FRAME_MAX) A->frame[A->length++] = b;
 }
 
 #endif /* APRS_NO_RX */
@@ -414,6 +424,10 @@ static void poll_ring(void)
     unsigned write = RING_WRITE & RING_MASK, read = RING_READ & RING_MASK;
     while (read != write) { aprs_feed(RING[read]); read = (read + 1) & RING_MASK; }
     RING_READ = (uint16_t)read;
+    if (A->my_fix && (uint32_t)(TICK - A->gps_tick) >= 1000u) {  /* 10 s, as in the beacon service */
+        A->my_fix = 0;
+        A->dirty = 1;
+    }
 #endif
 }
 
@@ -675,6 +689,8 @@ void aprs_title(const char *text)
     unsigned n = put_str(b, "RX ");
     put_uint(b + n, A->rx);
     gfx_text(112, 1, b, 8, 1, A->rx_flash ? UI_OK : UI_DIM, UI_BG);
+#ifndef APRS_NO_RX
     gfx_text(112, 10, A->my_fix ? "GPS OK" : A->gps_seen ? "NO FIX" : "NO GPS", 8, 1,
              A->my_fix ? UI_OK : UI_ACCENT, UI_BG);
+#endif
 }

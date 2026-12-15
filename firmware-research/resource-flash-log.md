@@ -6777,3 +6777,48 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   with distinct activity log reasons. The gate is checked again before writes.
 - Entry-point tests use synthetic clone images and mocked transport only. No
   physical radio was connected, flashed, or written.
+
+## 2026-12-15 — Atila's APRS GPS display and directed-message reports
+
+- The H9 displayed a green home GPS icon while APRS Send showed NO FIX.
+  Issue #21 has a similar report. Atila's firmware, app catalog and modem
+  versions are unconfirmed. The GPS app and APRS app modules are identical
+  in the packaged v0.1.10-rc.15 and v0.1.12-rc.1 catalogs.
+- Replayed a 142-byte modem GPS frame with GGA followed by a valid RMC.
+  GPS Position streamed the frame and displayed FIX. The APRS receiver
+  kept only the first 124 bytes, including the command, and lost the RMC
+  line ending. The shared APRS header then displayed NO FIX. APRS Send
+  does not run the receive parser and displayed the shared state from the
+  last APRS receive screen. These paths can explain the mismatch. The
+  actual NMEA frames on Atila's H9 have not been recorded.
+- The local patch streams GPS payloads in APRS receive screens and omits
+  the cached GPS badge from Send. The AX.25 receive path and shared RAM
+  allocation retain their existing bounds. APRS clears a live fix on an
+  invalid RMC and expires it after ten seconds without a valid RMC. The
+  host tests cover the long GPS batch, expiration across timer wrap and
+  preparation of a directed text with GPS unset.
+- The v0.1.12-rc.1 App Manager catalog ships APRS app v1.1.2. Only five
+  APRS screen modules change, with a maximum of 6,660 bytes against the
+  6,704-byte limit. The APRS package SHA-256 is
+  `c27924a8a2aaa349366ddc4aaf76160dc06c4113a3ca90cd951762286764f64f`.
+- The v0.1.12-rc.1 resident beacon service reads the modem DMA with a
+  separate cursor and streams NMEA into its own parser. It recognized a
+  long GGA/RMC batch across two 128-byte polls in the host test. Its
+  ten-second stale timeout and wait-for-position behavior also passed.
+  This rules out the APRS display's 124-byte truncation in the beacon
+  path. Beacon reception and RF transmission still need physical-radio
+  validation for this report.
+- The Kenwood TM-D710 report is a separate RF investigation. Atila's
+  144.800 MHz screenshot showed RX 1 and two station entries. Those
+  observations do not identify a particular directed message. On the
+  host, a packet to the correct callsign with the wrong SSID increased RX
+  and populated Stations without filling Inbox. The packet addressed to
+  the configured callsign and exact SSID entered Inbox with GPS unset.
+  Send validation has no GPS prerequisite.
+- On radio, compare the live GPS Position header with APRS Stations or
+  the original Send screen. Record the APRS RX channel and actual TX line
+  on the selected 144.800 MHz channel. Send one unique numbered text from
+  the Kenwood to the exact H9 APRS callsign and SSID, then reverse the test.
+  Record RX before and after, the receiving inbox and the sender's ACK
+  state for each direction. If needed, repeat a new message with APRS
+  Monitor to identify the decoded source, addressee and payload.

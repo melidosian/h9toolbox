@@ -92,6 +92,11 @@ int main(void)
     uint8_t kiss[APRS_TX_KISS_MAX];
     unsigned length = 0;
     assert(!problem(I_STATUS, info, kiss, &length, 0, 0, &route) && length);
+    const struct edit to = { .buf = "W1AW-7", .len = 6 };
+    const struct edit msg = { .buf = "GPS test", .len = 8 };
+    length = 0;
+    assert(!A->my_fix && !problem(I_SEND, info, kiss, &length, &to, &msg, &route) && length);
+    assert(!strcmp(info, ":W1AW-7   :GPS test{1"));
     routed = 0;
     assert(!route_matches(&route));
 

@@ -250,6 +250,36 @@ int main(void)
     CHECK(A->my_fix && A->my_lat == 48 * 6000 + 7 * 100 + 3 && A->my_lon == 11 * 6000 + 31 * 100);
     gps("$GNRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A");
     CHECK(A->my_fix);
+
+    /* The modem can batch GGA and RMC in a single frame. The RMC terminator
+     * is past FRAME_MAX, which is the AX.25 buffer limit. */
+    reset();
+    static const char batch[] =
+        "$GNGGA,123519.00,4807.0380,N,01131.0000,E,1,09,0.9,192.3,M,-33.0,M,,*00\r\n"
+        "$GNRMC,123519.00,A,4807.0380,N,01131.0000,E,22.4,84.4,230394,,,A*00\r\n";
+    CHECK(sizeof batch - 1 > FRAME_MAX);
+    host_tick = UINT32_MAX - 499;
+    aprs_feed(0xC0);
+    aprs_feed(0x10);
+    for (unsigned i = 0; batch[i]; i++) aprs_feed((uint8_t)batch[i]);
+    aprs_feed(0xC0);
+    CHECK(A->gps_seen && A->my_fix);
+    CHECK(A->my_lat == 48 * 6000 + 7 * 100 + 3 && A->my_lon == 11 * 6000 + 31 * 100);
+    host_tick += 999;
+    poll_ring();
+    CHECK(A->my_fix);
+    A->dirty = 0;
+    host_tick++;
+    poll_ring();
+    CHECK(!A->my_fix && A->dirty);
+    gps("$GNRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A");
+    CHECK(A->my_fix);
+    gps("$GNRMC,,V,,,,,,,,,,N*4D");
+    CHECK(!A->my_fix);
+    gps("$GNRMC,123519,A,48X7.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A");
+    CHECK(!A->my_fix);
+    gps("$GNRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A");
+    CHECK(A->my_fix);
     struct station t = { .has_pos = 1 };
     unsigned km; const char *pt;
     t.lat = A->my_lat + 6000; t.lon = A->my_lon;               /* 1 degree north */
@@ -310,6 +340,8 @@ int main(void)
     /* Only my inbox/outbox uses the six persistent slots; retries merge. */
     reset();
     strcpy(A->mycall, "N0CALL-7");
+    SEND("W1AW", 0, "APRS", ":N0CALL-8 :Wrong SSID{11");
+    CHECK(A->rx == 1 && A->msgs == 0 && !A->my_fix);
     SEND("W1AW", 0, "APRS", ":N0CALL-7 :Hello there{12");
     SEND("W1AW", 0, "APRS", ":N0CALL-7 :Hello there{12");      /* retry */
     SEND("K2BBB", 0, "APRS", ":W3CCC    :Not for you");

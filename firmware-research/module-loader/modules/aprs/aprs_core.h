@@ -30,7 +30,7 @@
 #define TICK (*(const volatile uint32_t *)0x1D8B0)
 #endif
 
-enum { STATIONS = 16, CALL = 10, TEXT = 24, MESSAGES = 6, MSG_TEXT = 40, FRAME_MAX = 124, NMEA_MAX = 64 };
+enum { STATIONS = 16, CALL = 10, TEXT = 24, MESSAGES = 6, MSG_TEXT = 40, FRAME_MAX = 124, NMEA_MAX = 60 };
 enum { TITLE_H = 18, BODY_Y = 20, FOOT_Y = 120 };
 enum { EV_REDRAW = 1, EV_UP, EV_DOWN, EV_MENU, EV_HOLD, EV_BACK, EV_STORE, EV_IDLE };
 enum { MAIL_UNKNOWN, MAIL_READY, MAIL_UNAVAILABLE, MAIL_BLOCKED, MAIL_OTHER_OWNER };
@@ -72,7 +72,8 @@ struct aprs {
     uint8_t draft_valid;
     uint8_t mail_dirty, mail_status, mail_action, mail_return, msg_reading;
     uint8_t frame[FRAME_MAX];
-    char nmea[NMEA_MAX];
+    char nmea[NMEA_MAX];             /* Only the RMC fields through longitude are needed. */
+    uint32_t gps_tick;
     struct h9_key_ramp arrows;
 };
 
