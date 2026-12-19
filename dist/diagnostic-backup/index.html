@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Diagnostic backup | H9 Toolbox</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../landing.css">
+  <link rel="stylesheet" href="../firmware-update/update.css">
+  <link rel="stylesheet" href="backup.css">
+  <script type="module" src="page.mjs"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand brand-link" href="/"><span class="mark">H9</span><span><strong>H9 Toolbox</strong><small>DIAGNOSTICS</small></span></a>
+      <span class="connection connected"><i></i>Read only</span>
+    </header>
+    <main class="firmware-main">
+      <header class="intro">
+        <p class="eyebrow">TIDRADIO TD-H9 · USB-C</p>
+        <h1>Diagnostic backup</h1>
+        <p>Save the firmware on your radio without installing anything. You decide afterward whether to share a firmware copy with H9 Toolbox.</p>
+      </header>
+      <noscript>Enable JavaScript to use this tool.</noscript>
+      <section class="update-guide guide-slide" id="setup">
+        <p class="guide-count">Desktop Chrome or Edge · Allow 45+ minutes</p>
+        <h2>Connect your radio</h2>
+        <ol class="instructions">
+          <li>Write down the firmware version shown under <strong>Radio Info</strong>. Start with a charged battery.</li>
+          <li>Switch the radio off. Connect it to your computer with a USB-C data cable.</li>
+          <li>Hold <kbd>PTT</kbd> + <kbd>2</kbd> while turning it on. The screen should stay blank.</li>
+          <li>Click <strong>Start backup</strong> and choose <strong>JieLi</strong>. Keep this tab open and your computer awake.</li>
+        </ol>
+        <div class="controls">
+          <button class="button primary-button" id="start" disabled>Start backup</button>
+          <button class="button ghost" id="cancel" hidden>Cancel backup</button>
+        </div>
+        <div id="meter" hidden>
+          <progress id="progress" aria-label="Backup progress" max="1" value="0"></progress>
+          <span id="timing"></span>
+        </div>
+        <p id="status" class="status" role="status" hidden></p>
+        <details class="guide-help">
+          <summary>What does the backup include?</summary>
+          <p>The private file holds all 1,004 KiB of main flash available over USB, including settings. Keep it private. USB update mode can’t read the protected 20 KiB boot area, the separate APRS modem or the 16 MB resource chip.</p>
+          <p>The smaller copy contains both firmware regions. It excludes the known settings and device-data regions. Unknown firmware may still contain identifiers. Neither file is a factory update package.</p>
+        </details>
+        <details class="guide-help" id="reopen">
+          <summary>Already saved a private backup?</summary>
+          <p>Open the full .h9hid file here to make a firmware copy without reading the radio again. The file stays in this tab.</p>
+          <label>Private backup <input id="file" type="file" accept=".h9hid" disabled></label>
+        </details>
+      </section>
+      <section class="update-guide guide-slide" id="result" hidden>
+        <p class="guide-count">Verified · 1,004 KiB of main flash</p>
+        <h2 tabindex="-1" id="done">Save your private backup</h2>
+        <p>This file includes your settings. Keep it on your computer and don’t send it to anyone.</p>
+        <a class="button primary-button" id="save">Download private backup</a>
+        <details class="guide-help"><summary>File SHA-256</summary><p><code id="fullHash"></code></p></details>
+        <p class="status" id="restart">You can unplug USB and turn the radio off and back on normally.</p>
+        <p class="status error-status" id="unknown" hidden>Couldn’t confirm the TD-H9 model. Keep the private file. Sharing is unavailable.</p>
+      </section>
+      <section class="update-guide guide-slide" id="sharing" hidden>
+        <p class="guide-count">Optional · 924 KiB of firmware</p>
+        <h2>Share a firmware copy</h2>
+        <p>This copy excludes the known settings and device-data regions. It may still contain identifiers. Only share firmware you have permission to send.</p>
+        <div class="controls">
+          <a class="button ghost" id="copy">Download firmware copy</a>
+          <button class="button ghost" id="share" hidden>Share privately…</button>
+        </div>
+        <details class="guide-help"><summary>File SHA-256</summary><p><code id="firmwareHash"></code></p></details>
+        <p id="manual" class="subtext">Send only the firmware copy to the maintainer privately. Include the version you saw in Radio Info. Please keep it out of public issues.</p>
+        <div id="inbox" hidden>
+          <label class="confirm"><input id="consent" type="checkbox" autocomplete="off">I have permission to send this firmware copy to H9 Toolbox for analysis. The private inbox keeps uploads for 30 days.</label>
+          <button class="button primary-button" id="upload" disabled>Upload firmware copy</button>
+        </div>
+        <p id="receipt" class="status" role="status" hidden></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

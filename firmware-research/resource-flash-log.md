@@ -6822,3 +6822,20 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   Record RX before and after, the receiving inbox and the sender's ACK
   state for each direction. If needed, repeat a new message with APRS
   Monitor to identify the decoded source, addressee and payload.
+
+### 2026-12-19 Read-only diagnostic backup
+
+- The separate diagnostic page uses the existing full, verified HID readback
+  with an empty reference list. Its transport only admits geometry (C0) and
+  CRC (C4). A Chromium simulation with an uncatalogued synthetic image ran
+  one C0 and 32,886 C4 requests, then closed USB and downloaded a v1 archive.
+  It requires the existing verified blank-sector pair. A physical v1.0.39
+  radio has not been tested.
+- The private v1 archive covers 0x05000–0xFFFFF. The optional v3 copy uses
+  only 0x05000–0xD9FFF and 0xEA000–0xFBFFF from the known TD-H9 layout.
+  Unknown versions can still carry identifying bytes in firmware. Neither
+  archive includes boot, the modem MCU or the resource chip.
+- Chromium and a local Cloudflare Pages KV binding verified the download,
+  consent gate, matching uploaded bytes and no-inbox fallback. No live
+  owner backup was used or sent. A private binding is required to enable
+  direct submissions on the deployed site.

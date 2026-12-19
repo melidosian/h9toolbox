@@ -1,5 +1,6 @@
 # Radio images and exported configurations can contain private settings.
 *.img
+*.h9hid
 TD-H9-*-config-*.json
 TD-H9-*-archive-*.json
 TD-H9-*-channels-*.json
@@ -18,3 +19,6 @@ private/
 
 # Local Sites hosting project metadata; GitHub Pages uses the workflow above.
 .openai/
+
+# Local Cloudflare Pages build and storage state.
+.wrangler/
