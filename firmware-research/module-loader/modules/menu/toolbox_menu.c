@@ -899,6 +899,19 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                                     state.accent = menu_color(radio_value(&state.radio_draft));
                                 state.editing = 0;
                                 state.notice = "SAVED";
+                                /* Only an explicit TX channel save may retarget Smart. */
+                                if (offset == 0x310F && state.available && state.saved.armed &&
+                                    !state.saved.timed && apply_radio(loader, &state)) {
+                                    struct ts_settings next = state.draft;
+                                    if (!aprs_select_tx(&next) || next.tx_setting != radio_value(&state.radio_draft))
+                                        state.notice = "CHECK APRS TX CHANNEL";
+                                    else if (!aprs_settings_save(loader, api, &next, &state.saved))
+                                        state.notice = "RESAVE SMART BEACON";
+                                    else {
+                                        state.draft = state.saved;
+                                        state.dirty = 0;
+                                    }
+                                }
                             } else state.notice = result == RADIO_CONFLICT ? "CHANGED ELSEWHERE: REOPEN" : "SETTINGS SAVE FAILED";
                         }
                     } else

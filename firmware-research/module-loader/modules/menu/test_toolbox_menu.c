@@ -27,7 +27,13 @@ static int radio_read(unsigned offset, void *dst, unsigned n)
 static int radio_write(unsigned offset, const void *src, unsigned n)
 { assert(offset + n <= sizeof radio_image); memcpy(radio_image + offset, src, n); ++radio_writes; return 0; }
 const struct radio_storage radio_stock_storage = { .read = radio_read, .write = radio_write };
-int aprs_select_tx(struct ts_settings *next) { next->tx_frequency = 14439000; return 1; }
+int aprs_select_tx(struct ts_settings *next)
+{
+    next->tx_setting = radio_image[0x310f];
+    next->tx_side = next->tx_setting & 1;
+    next->tx_frequency = next->tx_side ? 14439000 : 15478500;
+    return 1;
+}
 int radio_editor(const struct radio_storage *storage, const struct radio_setting *setting)
 { assert(storage == &radio_stock_storage && setting->kind == RADIO_TEXT); ++radio_edits; return -1; }
 int radio_channel_editor(const struct radio_storage *storage, uint16_t accent) { (void)accent; assert(storage); return 0; }
@@ -369,6 +375,19 @@ static void test_unified(const struct menu_list *list)
         assert(radio_image[0x30ef] == (type == BEACON_TIMED));
         assert(stored.armed == (type == BEACON_SMART));
     }
+    unsigned tx_position = position_of(list, radio_setting_by_id("txChannel") - radio_settings, 0);
+    assert(!stored.tx_side && stored.tx_frequency == 15478500);
+    menu_selection = tx_position;
+    fail_save = 1;
+    assert(run_menu(select_type) == 0 && radio_image[0x310f] == 1);
+    assert(!stored.tx_side && stored.tx_frequency == 15478500);
+    fail_save = 0;
+    const struct press resave[] = {
+        {16,H9_KEY_MENU}, {36,H9_KEY_MENU}, {56,H9_KEY_BACK}, {76,H9_KEY_BACK}, {96,H9_KEY_BACK}, {0,0}
+    };
+    menu_selection = tx_position;
+    assert(run_menu(resave) == 0 && stored.armed && stored.tx_setting == 1);
+    assert(stored.tx_side == 1 && stored.tx_frequency == 14439000);
     menu_selection = beacon_position;
     assert(run_menu(select_type) == 0 && !stored.armed);
     assert(radio_beacon_type(&radio_stock_storage, &stored) == BEACON_OFF);

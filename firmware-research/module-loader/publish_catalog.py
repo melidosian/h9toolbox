@@ -33,7 +33,7 @@ def smartbeacon_catalog(meta: dict, bundle_path: Path, data: bytes, built: dict,
     version = firmware_version or firmware["firmware_version"]
     about_versions = {"0.1.10-rc.10": "1.2", "0.1.10-rc.11": "1.3", "0.1.10-rc.12": "1.3",
                       "0.1.10-rc.14": "1.4", "0.1.10-rc.15": "1.5", "0.1.11": "1.6",
-                      "0.1.12-rc.1": "1.7"}
+                      "0.1.12-rc.1": "1.7", "0.1.12-rc.2": "1.8"}
     feature_presets = version in about_versions
     resident = firmware["resident_beacon"] or {}
     if (firmware["loader_api"] != 5 or not resident.get("auto_tx")
@@ -147,7 +147,7 @@ def publish(bundle_path: Path = BUNDLE, out: Path = OUT, *, smartbeacon: bool = 
         if app.pop("optional", False) and app["name"] not in built:
             continue
         if app["id"] == "aprs" and "TRACKER" in built:
-            app["version"] = "1.1.2"
+            app["version"] = "1.1.3"
             app["controls"] = [
                 *app["controls"],
                 "With Tracker installed, press 6 (NAV) in Station Info or Map to open Tracker's Radar for the selected station with a known position. Press Back from Radar to reach the Tracker menu, then Back to return to APRS.",

@@ -4,7 +4,7 @@ import { extractPinnedStockFirmware, loadStockReference, stockReferenceForScan, 
 import { backedUpFar, FarFirmwareHid, planFarFirmware, planFarFirmwareWithoutBackup, writeFarFirmware } from './far-region.mjs?v=20261126sectors';
 import { loadAprsStage, planStageRegion, writeStageRegion } from './aprs-stage.mjs?v=20261126sectors';
 import { createFlashMap } from './flash-map.mjs?v=20261126sectors';
-import { availableBandVersions, availableCombinedBuilds, selectCombinedBuild, supportsBundledModem, supportsFeatureSelection } from './combined-builds.mjs?v=20261211aprssetup';
+import { availableBandVersions, availableCombinedBuilds, selectCombinedBuild, supportsBundledModem, supportsFeatureSelection } from './combined-builds.mjs?v=20261219aprsroute';
 
 const $ = id => document.getElementById(id);
 const slides = [...document.querySelectorAll('.guide-slide')];

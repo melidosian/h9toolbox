@@ -4,9 +4,6 @@
 
 enum { SET_A = 0x3FC000, SET_B = 0x3FD000, GAME_DIRECTORY = 0xA1F000 };
 #define NOR_READY (*(const volatile uint16_t *)0x12234u == 0x5AA5u)
-#define TX_SETTING (*(const volatile uint8_t *)0xC533u)
-#define ACTIVE_SIDE (*(const volatile uint8_t *)0x11B50u >> 7)
-
 static int read_nor(void *context, uint32_t address, void *dst, unsigned size)
 {
     if (!NOR_READY) return 0;
@@ -45,15 +42,7 @@ static enum tsp_result save(const struct h9_api *loader, const struct ts_setting
 
 int aprs_select_tx(struct ts_settings *s)
 {
-    unsigned selector = TX_SETTING;
-    if (selector > 4) return 0;
-    unsigned side = selector == 4 ? ACTIVE_SIDE : selector & 1u;
-    uint32_t frequency = *(const volatile uint32_t *)(uintptr_t)(0x11CA4u + side * 8u);
-    if (!frequency) return 0;
-    s->tx_setting = (uint8_t)selector;
-    s->tx_side = (uint8_t)side;
-    s->tx_frequency = frequency;
-    return 1;
+    return aprs_live_tx(s);
 }
 
 static const uint8_t intervals[] = { 1, 2, 5, 10, 15, 30 };

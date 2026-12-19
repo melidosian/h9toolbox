@@ -6839,3 +6839,19 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
   consent gate, matching uploaded bytes and no-inbox fallback. No live
   owner backup was used or sent. A private binding is required to enable
   direct submissions on the deployed site.
+
+## SmartBeacon routing and Beacon Status in v0.1.12-rc.2
+
+The resident service snapshots selector, side and TX frequency when Smart is
+saved. A later stock APRS TX channel edit did not refresh that snapshot.
+Beacon Status displayed the stale target while the GPS check masked the
+subsequent route refusal. Simulated A 154.7850 with B locked at 144.3900
+waited for GPS, then refused the selector mismatch without keying.
+
+Explicitly saving the TX selector now applies pending radio changes before
+re-reading the route and publishing the Smart settings, including a retry
+with the same selector. Tuning alone does not retarget Smart. APRS 1.1.3
+displays the live TX route and flags a mismatch. The resident TX guard
+is unchanged. B locked still requires selection of B. The larger Full menu
+uses 60,728 bytes at 0xEA000. The resource modem stage now occupies 2,298
+bytes at 0xF9000 before the unchanged resident at 0xFA000. No radio test yet.

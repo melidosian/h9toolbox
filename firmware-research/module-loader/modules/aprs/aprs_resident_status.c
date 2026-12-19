@@ -46,8 +46,20 @@ static const char *beacon_status(const struct h9_runtime_status *status)
 static void tx_status(const struct h9_runtime_status *status)
 {
     if (status->settings.armed) {
-        char vfo[15] = { (char)('A' + status->settings.tx_side), ' ' };
-        aprs_tx_mhz(vfo + 2, status->settings.tx_frequency);
+        struct ts_settings live;
+        char vfo[15] = "--";
+        const char *hint = "CHECK APRS TX CHANNEL";
+        if (aprs_live_tx(&live)) {
+            vfo[0] = (char)('A' + live.tx_side);
+            vfo[1] = ' ';
+            aprs_tx_mhz(vfo + 2, live.tx_frequency);
+            hint = live.tx_setting != status->settings.tx_setting ||
+                   live.tx_side != status->settings.tx_side ||
+                   live.tx_frequency != status->settings.tx_frequency
+                ? "TX CHANGED: RESAVE BEACON" : "TX IN RADIO VIEW";
+        }
+        gfx_fill(0, 87, H9_WIDTH, 10, UI_BG);
+        gfx_text(UI_LEFT, 87, hint, 25, 1, UI_ACCENT, UI_BG);
         gfx_text(UI_LEFT, 38, "APRS VFO", 8, 1, UI_DIM, UI_BG);
         gfx_text(97, 38, vfo, 10, 1, UI_TEXT, UI_BG);
     }

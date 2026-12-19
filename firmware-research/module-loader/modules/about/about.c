@@ -52,7 +52,7 @@ static int selectable_options(uint32_t firmware)
 {
     return firmware == 0x0a00010au || firmware == 0x0b00010au || firmware == 0x0c00010au ||
            firmware == 0x0e00010au || firmware == 0x0f00010au || firmware == 0x0000010bu ||
-           firmware == 0x0100010cu;
+           firmware == 0x0100010cu || firmware == 0x0200010cu;
 }
 
 static enum option_state modem_updater(uint32_t firmware, uint32_t screen, uint32_t launch)
@@ -111,7 +111,7 @@ unsigned module_main(const struct h9_api *api, unsigned self)
     option(2, "CHANNEL EDIT", edit_scroll);
     option(3, "FASTER SCROLL", edit_scroll);
     option(4, "33 CM TOOLS", band);
-    if (firmware == 0x0100010cu) line(5, "MODEM SETUP", "APP MANAGER");
+    if (firmware == 0x0100010cu || firmware == 0x0200010cu) line(5, "MODEM SETUP", "APP MANAGER");
     else if (firmware == 0x0000010bu) line(5, "MODEM UPDATER", "SEPARATE");
     else option(5, "MODEM UPDATER", modem);
     ui_footer("MENU OR BACK  TOOLBOX");

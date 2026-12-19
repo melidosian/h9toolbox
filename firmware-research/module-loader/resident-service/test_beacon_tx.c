@@ -171,6 +171,23 @@ static void reset(void)
 
 int main(void)
 {
+
+    reset();
+    request.settings.timed = 0;
+    request.settings.tx_side = 0;
+    request.settings.tx_frequency = 15478500;
+    request.settings.tx_setting = 0;
+    TX_SETTING = 1;
+    request.beacon.gps.fix = 0;
+    assert(h9_beacon_tx_try(&board, &request) == H9_BS_POSITION && !keys && !frames);
+    request.beacon.gps.fix = 1;
+    assert(h9_beacon_tx_try(&board, &request) == H9_BS_SETTING && !keys && !frames);
+    request.settings.tx_frequency = 14439000;
+    request.settings.tx_setting = request.settings.tx_side = 1;
+    assert(h9_beacon_tx_try(&board, &request) == H9_BS_SIDE && !keys && !frames);
+    SIDE_BYTE |= 0x80;
+    assert(h9_beacon_tx_try(&board, &request) == H9_TX_SUBMITTED && frames == 1);
+    puts("Smart stale A + B lock: GPS wait -> setting refusal; rearm B: side wait -> B 144.3900 OK");
     reset();
     assert(h9_beacon_receive(&board, 1));
     assert(!h9_beacon_receive(&board, 1));

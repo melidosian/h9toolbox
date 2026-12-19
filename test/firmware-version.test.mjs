@@ -17,9 +17,10 @@ const previousFeatureRelease = '0.1.10-rc.12';
 const pfScanRelease = '0.1.10-rc.14';
 const rc15Release = '0.1.10-rc.15';
 const screenshotRelease = '0.1.11';
-const featureRelease = '0.1.12-rc.1';
+const resourceRelease = '0.1.12-rc.1';
+const featureRelease = '0.1.12-rc.2';
 const featureReleases = ['0.1.10-rc.10', rc11Release, previousFeatureRelease, pfScanRelease, rc15Release,
-  screenshotRelease, featureRelease];
+  screenshotRelease, resourceRelease, featureRelease];
 const legacyBandReleases = ['0.1.8', '0.1.9', previousRobot36Release];
 const stagedBandReleases = [...legacyBandReleases, ...featureReleases];
 function numericVersion(version) {
@@ -164,16 +165,17 @@ test('production and staging publish the firmware and catalog pinned by their ch
             quickControls: !variant.includes('-no-quick'), band33cm: !noBand, includeModem: false });
           assert.equal(build.farSha256, reference.farSha256, 'The release reclaims the optional modem stage');
         }
-        if (build.version === featureRelease) {
+        if ([resourceRelease, featureRelease].includes(build.version)) {
           assert.ok(build.resourceModem && noModem, 'Use the resource stage without a bundled modem image');
           assert.equal(decodeApplicationBytes(image, 0x5fa9e, 6).toString('hex'), 'c5ff006f0200', build.id);
           assert.notEqual(decodeApplicationBytes(image, 0x4bdc4, 4).toString('hex'), '76042416', build.id);
           const reference = selectCombinedBuild({ featureRelease: screenshotRelease,
             quickControls: !variant.includes('-no-quick'), band33cm: !noBand, includeModem: false });
           const originalFar = await readFile(join(site, 'dist/firmware-update', reference.farFile));
-          const stage = 0xf8c10 - 0xea000;
+          const stage = (build.version === resourceRelease ? 0xf8c10 : 0xf9000) - 0xea000;
           const resident = 0xfa000 - 0xea000;
-          assert.deepEqual(far.subarray(0, stage), originalFar.subarray(0, stage));
+          if (build.version === resourceRelease) assert.deepEqual(far.subarray(0, stage), originalFar.subarray(0, stage));
+          else assert.notDeepEqual(far.subarray(0, stage), originalFar.subarray(0, stage));
           assert.notEqual(far[stage], 0xff);
           assert.deepEqual(far.subarray(resident), originalFar.subarray(resident));
         }
@@ -182,7 +184,7 @@ test('production and staging publish the firmware and catalog pinned by their ch
       const matching = JSON.parse(await readFile(join(site, 'dist/apps/catalog', catalogDir, 'catalog.json'), 'utf8'));
       assert.ok(matching.apps.some(app => app.id === 'aprs'));
       const modemSetup = matching.apps.find(app => app.id === 'aprs_modem_setup');
-      assert.equal(Boolean(modemSetup), build.version === featureRelease);
+      assert.equal(Boolean(modemSetup), [resourceRelease, featureRelease].includes(build.version));
       if (modemSetup) {
         assert.deepEqual(modemSetup.modules.map(module => module.name), ['.MODEM A', '.MODEM B', '.MODEM C']);
         const fetcher = async url => new Response(await readFile(url));
@@ -202,9 +204,9 @@ test('production and staging publish the firmware and catalog pinned by their ch
         assert.equal(await sha256(await readFile(join(site, 'dist/apps/catalog', catalogDir, item.file))), item.sha256);
       const about = matching.apps.find(app => app.id === 'about');
       const appUpdate = [rc11Release, previousFeatureRelease, pfScanRelease, rc15Release,
-        screenshotRelease, featureRelease].includes(build.version);
+        screenshotRelease, resourceRelease, featureRelease].includes(build.version);
       const aboutVersion = { [pfScanRelease]: '1.4', [rc15Release]: '1.5',
-        [screenshotRelease]: '1.6', [featureRelease]: '1.7' }[build.version];
+        [screenshotRelease]: '1.6', [resourceRelease]: '1.7', [featureRelease]: '1.8' }[build.version];
       if (aboutVersion) {
         assert.equal(about.version, aboutVersion);
         // Both PF action handlers route to the linked scan shims in every installer preset.
@@ -296,11 +298,11 @@ test('the current App Manager offers Spectrum and the contributed apps within th
     assert.equal(apps.get(id).name, name);
     assert.notEqual(apps.get(id).previousName, name);
   }
-  assert.equal(apps.get('aprs').version, '1.1.2');
+  assert.equal(apps.get('aprs').version, '1.1.3');
   assert.equal(apps.get('tracker').version, '1.1.1');
   for (const id of ['waypoints', 'sea_fight']) assert.equal(apps.get(id).version, '1.0.1');
   assert.match(apps.get('aprs').controls.join(' '), /6 \(NAV\)/);
-  assert.equal(apps.get('aprs').modules.find(part => part.name === 'APRS BEACON').crc16, '8105');
+  assert.equal(apps.get('aprs').modules.find(part => part.name === 'APRS BEACON').crc16, 'd418');
   assert.match(apps.get('tracker').controls.join(' '), /Open Tracker Saver/);
 
 
