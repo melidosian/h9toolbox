@@ -224,3 +224,24 @@ test('USB capability retries fail closed; a full unrecognized reply also does no
   assert.match(logText(ui), /H9LN reply missing or unrecognized; writing is disabled/);
   assert.match(ui.get('status').textContent, /write support could not be verified\. No data written/);
 });
+
+test('Show empty hides residual names from display and search without changing the image', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const bytes = image();
+  bytes.set(new TextEncoder().encode('Channel1'), 8 + 0x0d40 + 115 * 8);
+  bytes.set([0x79, 0x27, 0x90, 0], 8 + 0x0d40 + 129 * 8);
+  await ui.upload(bytes);
+  ui.get('showAll').checked = true;
+  ui.get('showAll').handlers.change();
+  const rows = () => ui.get('channelRows').children[0].children;
+  for (const n of [116, 130]) {
+    assert.ok(rows()[n - 1].innerHTML.includes(`<td>${n}</td><td>—</td>`));
+  }
+  for (const [query, count] of [['Channel1', 0], ['116', 1], ['TEST', 1]]) {
+    ui.get('search').value = query;
+    ui.get('search').handlers.input();
+    assert.equal(rows().length, count, query);
+  }
+  assert.deepEqual(ui.stateForTest().edited, bytes);
+});

@@ -858,10 +858,12 @@ function renderChannels() {
     const ch = readChannel(edited, n);
     if (ch.valid) count++;
     if (!ch.valid && !showAll) continue;
+    // Empty slots can still contain bytes in the separate name table.
+    const shortName = ch.valid ? ch.name : '';
     const longName = ch.valid ? editedLongNames.get(n) ?? '' : '';
-    if (search && !`${n} ${ch.name} ${longName} ${ch.rx || ''} ${ch.tx || ''} ${ch.mode} ${toneSummary(ch)}`.toLowerCase().includes(search)) continue;
+    if (search && !`${n} ${shortName} ${longName} ${ch.rx || ''} ${ch.tx || ''} ${ch.mode} ${toneSummary(ch)}`.toLowerCase().includes(search)) continue;
     const row = document.createElement('tr');
-    row.innerHTML = `<td>${n.toString().padStart(3, '0')}</td><td>${escapeHtml(longName || ch.name || '—')}</td><td>${ch.rx || '—'}</td><td>${ch.tx || '—'}</td><td>${ch.valid ? ch.mode : '—'}</td><td>${ch.valid ? escapeHtml(toneSummary(ch)) : '—'}</td><td>${ch.valid ? ['Low', 'Mid', 'High', '?'][ch.power] : '—'}</td><td>${ch.valid ? (ch.scan ? 'Yes' : 'No') : '—'}</td><td class="channel-actions"><button class="text-button" data-channel="${n}" aria-label="${ch.valid ? 'Edit' : 'Add'} channel ${n}">${ch.valid ? 'Edit' : 'Add'}</button>${ch.valid ? `<button class="text-button danger-text" data-remove="${n}" aria-label="Remove channel ${n}">Remove</button>` : ''}</td>`;
+    row.innerHTML = `<td>${n.toString().padStart(3, '0')}</td><td>${escapeHtml(longName || shortName || '—')}</td><td>${ch.rx || '—'}</td><td>${ch.tx || '—'}</td><td>${ch.valid ? ch.mode : '—'}</td><td>${ch.valid ? escapeHtml(toneSummary(ch)) : '—'}</td><td>${ch.valid ? ['Low', 'Mid', 'High', '?'][ch.power] : '—'}</td><td>${ch.valid ? (ch.scan ? 'Yes' : 'No') : '—'}</td><td class="channel-actions"><button class="text-button" data-channel="${n}" aria-label="${ch.valid ? 'Edit' : 'Add'} channel ${n}">${ch.valid ? 'Edit' : 'Add'}</button>${ch.valid ? `<button class="text-button danger-text" data-remove="${n}" aria-label="Remove channel ${n}">Remove</button>` : ''}</td>`;
     fragment.append(row);
   }
   rows.append(fragment);
