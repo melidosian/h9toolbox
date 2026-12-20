@@ -1,10 +1,10 @@
 // Plain-language descriptions for every editable radio setting.
 // Keep these keyed to SETTINGS ids so the labels and firmware layout stay separate.
 export const SETTING_HELP = Object.freeze({
-  vhfLow: 'Lower edge of the saved VHF range in MHz. Enter up to one decimal place.',
-  vhfHigh: 'Upper edge of the saved VHF range in MHz. This is separate from the scan limits.',
-  uhfLow: 'Lower edge of the saved UHF range in MHz. A 400 MHz lower limit can exclude 350 MHz even with 350TX on.',
-  uhfHigh: 'Upper edge of the saved UHF range in MHz. A 520 MHz upper limit can exclude higher frequencies even with 500TX on.',
+  vhfLow: 'We recommend 136 MHz in Normal mode. Enter up to one decimal place.',
+  vhfHigh: 'We recommend 174 MHz in Normal mode. This is separate from the scan limits.',
+  uhfLow: 'We recommend 200 MHz in Normal mode. A 400 MHz lower limit can exclude 350 MHz even with 350TX on.',
+  uhfHigh: 'We recommend 600 MHz in Normal mode. A 520 MHz upper limit can exclude higher frequencies even with 500TX on.',
   tx200: 'Transmit switch for 200 MHz up to but excluding 300 MHz.',
   tx350: 'Transmit switch for 300 MHz up to but excluding 400 MHz.',
   tx500: 'Transmit switch for 500 MHz and above. The saved upper limit still applies in Normal mode.',
