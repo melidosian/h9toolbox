@@ -209,14 +209,18 @@ function decryptFlash(image) {
 // v1.0.38); another model's does not. Full-image installs on an unrecognised
 // radio require it, since the stock-compatibility check (which implies the
 // model) no longer applies.
-export function looksLikeH9(image) {
+export function decodeH9Application(image) {
   const plain = decryptFlash(image), name = new TextEncoder().encode('TD-H9');
   outer: for (let i = 0; i + name.length <= plain.length; i++) {
     if (plain[i] !== name[0]) continue;
     for (let k = 1; k < name.length; k++) if (plain[i + k] !== name[k]) continue outer;
-    return true;
+    return plain;
   }
-  return false;
+  return null;
+}
+
+export function looksLikeH9(image) {
+  return decodeH9Application(image) !== null;
 }
 
 export function verifyStockCompatible(image, stock) {

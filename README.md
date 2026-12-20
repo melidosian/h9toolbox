@@ -166,21 +166,37 @@ Since that initial check, users have reported successful Bluetooth programming o
 
 References: [CHIRP TD-H9 issue and test module](https://chirpmyradio.com/issues/12216), [CHIRP BLE radio notes](https://chirpmyradio.com/projects/chirp/wiki/BLERadios), and [Web Bluetooth API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API). Protocol implementation was written independently; no CHIRP code is included.
 
-## Diagnostic firmware backup
+## Diagnostic firmware and settings backup
 
 Open [Diagnostic backup](https://dev.h9toolbox.com/diagnostic-backup/) in
-desktop Chrome or Edge. The read-only capture can take 45 minutes or longer.
-Keep the `TD-H9-PRIVATE-*.h9hid` file private. It contains all USB-readable
-main flash, including settings. Use **Download firmware copy** for a separate
-`TD-H9-firmware-*.h9hid` file containing the two known firmware regions.
-The page can also reopen the private file locally to recreate the copy.
-Only share firmware with permission. Neither file includes the protected
-boot area, the separate modem or the resource chip.
+desktop Chrome or Edge with just one H9 connected. Both steps are read-only.
+
+1. Start with **PTT + 2** at power-on. Allow 45 minutes or longer. Keep the
+   verified `TD-H9-PRIVATE-*.h9hid` file private. It contains all USB-readable
+   main flash, including personal data. The smaller `TD-H9-firmware-*.h9hid`
+   copy contains the two known firmware regions. Neither includes the protected
+   boot area, the separate modem or the resource chip.
+2. Leave USB connected. The page requests a normal restart and looks for a
+   newly connected, previously authorized H9 serial port. If prompted, select
+   the same H9 once the channel screen appears. Save `TD-H9-settings-*.img`
+   separately. This is the programmer’s 12,616-byte image of channels and
+   settings, excluding extended names and apps. It can contain sensitive data.
+
+The page detects the firmware version directly from the backup, including
+when you reopen a file. Toolbox builds show both the loader version and
+the base firmware. Unknown versions do not prevent backup.
+
+Retry step 2 without repeating step 1. You can also reopen the private file
+locally to recreate the firmware copy and optionally read settings from the
+same radio. Reopening a file never restarts or connects to the radio.
 
 ### Optional private upload inbox
 
-The Cloudflare Pages function at `/api/diagnostic-backup` accepts only the
-firmware copy after the user opts in. Static hosting supports downloads and
+The Cloudflare Pages function at `/api/diagnostic-backup` accepts the
+firmware copy after the user opts in. A separate opt-in includes the settings
+image. The server derives `baseVersion` and `toolboxVersion` from the firmware
+and records them in KV metadata for each file. Missing versions are null.
+The inbox never accepts the private archive. Static hosting supports downloads and
 the operating system’s share dialog where available. To enable direct uploads
 on dev, create a dedicated private Workers KV namespace, bind it as
 `DIAGNOSTIC_BACKUPS` in the Pages project's settings for the environment
@@ -189,7 +205,9 @@ returns `{"enabled":true}`. Rate-limit POST requests at the edge. The origin
 check is a browser safeguard and anyone can submit a valid firmware copy.
 
 Look up the reference prefix in Workers KV under `firmware/<sha256>.h9hid`.
+For uploads with settings, match the second reference prefix under
+`settings/<firmware-sha256>/<settings-sha256>.img`.
 Use the full key to download the binary with an authenticated account, e.g.
 `npx wrangler kv key get "firmware/<sha256>.h9hid" --namespace-id <id> --remote > firmware.h9hid`.
 Verify the file SHA-256 matches the key. The inbox expires entries after
-30 days. There is no public retrieval endpoint. Never commit either archive.
+30 days. There is no public retrieval endpoint. Never commit radio backups.

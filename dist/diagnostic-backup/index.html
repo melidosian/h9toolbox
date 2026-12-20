@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../landing.css">
   <link rel="stylesheet" href="../firmware-update/update.css">
   <link rel="stylesheet" href="backup.css">
-  <script type="module" src="page.mjs"></script>
+  <script type="module" src="page.mjs?v=version"></script>
 </head>
 <body>
   <div class="shell">
@@ -23,18 +23,18 @@
       <header class="intro">
         <p class="eyebrow">TIDRADIO TD-H9 · USB-C</p>
         <h1>Diagnostic backup</h1>
-        <p>Save the firmware on your radio without installing anything. You decide afterward whether to share a firmware copy with H9 Toolbox.</p>
+        <p>Save your firmware, then your channels and settings. Nothing is installed or uploaded automatically.</p>
       </header>
       <noscript>Enable JavaScript to use this tool.</noscript>
       <section class="update-guide guide-slide" id="setup">
-        <p class="guide-count">Desktop Chrome or Edge · Allow 45+ minutes</p>
-        <h2>Connect your radio</h2>
+        <p class="guide-count">Step 1 of 2 · Desktop Chrome or Edge · Allow 45+ minutes</p>
+        <h2>Back up firmware</h2>
         <ol class="instructions">
-          <li>Write down the firmware version shown under <strong>Radio Info</strong>. Start with a charged battery.</li>
-          <li>Switch the radio off. Connect it to your computer with a USB-C data cable.</li>
-          <li>Hold <kbd>PTT</kbd> + <kbd>2</kbd> while turning it on. The screen should stay blank.</li>
+          <li>Turn off your charged H9 and connect it with a USB-C data cable. Connect only one radio.</li>
+          <li>Hold <kbd>PTT</kbd> + <kbd>2</kbd> while turning it on. Release both keys. The screen should stay blank.</li>
           <li>Click <strong>Start backup</strong> and choose <strong>JieLi</strong>. Keep this tab open and your computer awake.</li>
         </ol>
+        <p>Leave the cable connected. We’ll detect the firmware version from the backup and restart the radio for step 2. You may need to select its USB port in your browser.</p>
         <div class="controls">
           <button class="button primary-button" id="start" disabled>Start backup</button>
           <button class="button ghost" id="cancel" hidden>Cancel backup</button>
@@ -46,8 +46,9 @@
         <p id="status" class="status" role="status" hidden></p>
         <details class="guide-help">
           <summary>What does the backup include?</summary>
-          <p>The private file holds all 1,004 KiB of main flash available over USB, including settings. Keep it private. USB update mode can’t read the protected 20 KiB boot area, the separate APRS modem or the 16 MB resource chip.</p>
-          <p>The smaller copy contains both firmware regions. It excludes the known settings and device-data regions. Unknown firmware may still contain identifiers. Neither file is a factory update package.</p>
+          <p>The private file holds all 1,004 KiB of main flash available over USB, including private data. Keep it private. USB update mode can’t read the protected 20 KiB boot area, the separate APRS modem or the 16 MB resource chip.</p>
+          <p>Step 2 saves the programmer’s channels and settings as a separate .img file in normal radio mode. This excludes extended channel names and apps.</p>
+          <p>The smaller copy contains both firmware regions. It excludes the known settings and device-data regions. Unknown firmware may still contain identifiers. These files are for diagnostics and cannot be installed as firmware updates.</p>
         </details>
         <details class="guide-help" id="reopen">
           <summary>Already saved a private backup?</summary>
@@ -55,27 +56,41 @@
           <label>Private backup <input id="file" type="file" accept=".h9hid" disabled></label>
         </details>
       </section>
+      <section class="update-guide guide-slide" id="settings" hidden>
+        <p class="guide-count">Step 2 of 2 · Same USB cable</p>
+        <h2 tabindex="-1" id="settingsTitle">Back up channels and settings</h2>
+        <p>Detected firmware <strong id="detectedVersion"></strong></p>
+        <p class="status" role="status" id="settingsStatus"></p>
+        <progress id="settingsProgress" aria-label="Settings backup progress" max="1" value="0" hidden></progress>
+        <button class="button primary-button" id="readSettings" hidden>Choose USB port and read settings</button>
+        <div id="settingsResult" hidden>
+          <p>Your settings file can contain callsigns, frequencies, locations and passwords.</p>
+          <a class="button primary-button" id="saveSettings">Download settings (.img)</a>
+          <details class="guide-help"><summary>File SHA-256</summary><p><code id="settingsHash"></code></p></details>
+        </div>
+      </section>
       <section class="update-guide guide-slide" id="result" hidden>
-        <p class="guide-count">Verified · 1,004 KiB of main flash</p>
-        <h2 tabindex="-1" id="done">Save your private backup</h2>
-        <p>This file includes your settings. Keep it on your computer and don’t send it to anyone.</p>
+        <p class="guide-count">Step 1 complete · Verified · 1,004 KiB of main flash</p>
+        <h2>Private firmware backup</h2>
+        <p>This file includes private radio data. Keep it on your computer. Save the settings file separately in step 2.</p>
         <a class="button primary-button" id="save">Download private backup</a>
         <details class="guide-help"><summary>File SHA-256</summary><p><code id="fullHash"></code></p></details>
-        <p class="status" id="restart">You can unplug USB and turn the radio off and back on normally.</p>
         <p class="status error-status" id="unknown" hidden>Couldn’t confirm the TD-H9 model. Keep the private file. Sharing is unavailable.</p>
       </section>
       <section class="update-guide guide-slide" id="sharing" hidden>
         <p class="guide-count">Optional · 924 KiB of firmware</p>
-        <h2>Share a firmware copy</h2>
-        <p>This copy excludes the known settings and device-data regions. It may still contain identifiers. Only share firmware you have permission to send.</p>
+        <h2>Share with H9 Toolbox</h2>
+        <p>The firmware copy excludes the known settings and device-data regions. It may still contain identifiers. Only share firmware you have permission to send.</p>
         <div class="controls">
           <a class="button ghost" id="copy">Download firmware copy</a>
-          <button class="button ghost" id="share" hidden>Share privately…</button>
+          <button class="button ghost" id="share" hidden>Share firmware only…</button>
         </div>
         <details class="guide-help"><summary>File SHA-256</summary><p><code id="firmwareHash"></code></p></details>
-        <p id="manual" class="subtext">Send only the firmware copy to the maintainer privately. Include the version you saw in Radio Info. Please keep it out of public issues.</p>
+        <p id="manual" class="subtext">You can send the firmware copy directly to the H9 Toolbox developers. Please keep it out of public issues.</p>
         <div id="inbox" hidden>
-          <label class="confirm"><input id="consent" type="checkbox" autocomplete="off">I have permission to send this firmware copy to H9 Toolbox for analysis. The private inbox keeps uploads for 30 days.</label>
+          <label class="confirm"><input id="consent" type="checkbox" autocomplete="off">I give H9 Toolbox developers permission to store and analyze my firmware copy.</label>
+          <label class="confirm" id="settingsOption" hidden><input id="includeSettings" type="checkbox" autocomplete="off">I also give H9 Toolbox developers permission to store and analyze my channels and settings file.</label>
+          <p class="subtext">Uploads are stored for 30 days. Settings may include callsigns, locations and passwords.</p>
           <button class="button primary-button" id="upload" disabled>Upload firmware copy</button>
         </div>
         <p id="receipt" class="status" role="status" hidden></p>

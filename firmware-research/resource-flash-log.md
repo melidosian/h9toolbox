@@ -6873,3 +6873,27 @@ The 0x10200 lookup maps stored Normal/GMRS/HAM (0/1/2) to runtime
 stored choices. The programmer edits only the two bits, preserving
 the original clone ID. Chromium export comparisons passed for all three
 choices using an offline HAM fixture. Radio persistence remains untested.
+
+### Two-step diagnostic backup (simulated H9 only)
+
+The browser requests HID restart (0xCA) after verifying the private archive.
+WebHID permission is separate from Web Serial permission. The page waits for
+one newly visible authorized 4C4A:4155 serial port or offers a USB picker.
+The normal clone session reads 394 blocks of 32 bytes at 0x0000 through
+0x3120 inclusive. With the 8-byte identity this matches the programmer's
+12,616-byte .img. No app service or extended name reads are required.
+Local Chromium with simulated USB and an intercepted inbox passed automatic
+reconnect, manual selection, retry after disconnect, offline reopen and
+firmware-only and paired sharing. Physical restart timing still needs a bench test.
+
+### Diagnostic version detection from saved firmware (host only)
+
+The Radio Info string moves from flash 0xb69bb on 1.0.38 to 0xb699f on
+1.0.41. In all nine stock images tested it follows either /A=%06d or
+%.6s-%d in the display string table and precedes Waiting. Matching that
+context avoids the other V1.0.x strings. Read Toolbox's own version from
+the validated H9AP loader table at +24, keeping its base version separate.
+Checked 1.0.23, .24, .27, .28, .29, .32, .33, .38, .41 and 60 packaged
+Toolbox builds. A synthetic Chromium upload to local Wrangler Pages returned
+201. Both stored KV values matched the client digests and carried baseVersion
+1.0.38. No live upload or radio test.

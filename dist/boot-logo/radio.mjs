@@ -115,6 +115,7 @@ export class ResourceRadio {
     }
     await this.send(Uint8Array.of(0x06));
     await this.expectAck('Enter programming');
+    return ident;
   }
 
   async leaveProgramming() {
@@ -437,6 +438,10 @@ export async function connectUsb({ log = () => {}, onDisconnect = () => {}, onRe
     return usbVendorId === 0x4c4a && usbProductId === 0x4155;
   });
   const port = known.length === 1 ? known[0] : await serial.requestPort();
+  return openUsbPort(port, { log, onDisconnect, onReceive });
+}
+
+export async function openUsbPort(port, { log = () => {}, onDisconnect = () => {}, onReceive = () => {} } = {}) {
   await port.open({ baudRate: 115200, bufferSize: USB_BUFFER_SIZE });
   if (!port.readable || !port.writable) {
     await port.close().catch(() => {});
