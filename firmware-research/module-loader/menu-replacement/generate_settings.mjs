@@ -2,7 +2,7 @@
 import {writeFileSync} from 'node:fs';
 import {SETTINGS} from '../../../dist/settings.mjs';
 
-const settings = SETTINGS.filter(s => s.section !== 'SMS & Morse' && !['pttLink','timedBeacon'].includes(s.id));
+const settings = SETTINGS.filter(s => !['SMS & Morse','Band limits & TX'].includes(s.section) && !['pttLink','timedBeacon'].includes(s.id));
 // The on-radio editor stores MPH outside the three-value factory codeplug field.
 const speed = settings.findIndex(s => s.id === 'speedUnit');
 settings[speed] = {...settings[speed], options: [...settings[speed].options, [3, 'MPH']]};

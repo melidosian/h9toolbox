@@ -14,8 +14,16 @@ const bit = (section, id, label, offset, mask, shift = 0, options = yesNo) => ad
 const num = (section, id, label, offset, min, max, extra = {}) => ({ section, id, label, offset, type: 'number', min, max, ...extra });
 const str = (section, id, label, offset, length, extra = {}) => ({ section, id, label, offset, type: 'text', length, ...extra });
 
+const bands = 'Band limits & TX';
+const limit = (id, label, offset, fallback) =>
+  num(bands, id, label, offset, 18, 600, {type: 'bandLimit', step: 0.1, fallback});
+const limits = [
+  [limit('vhfLow', 'VHF lower limit (MHz)', 0x0cc8, 136), limit('vhfHigh', 'VHF upper limit (MHz)', 0x0cca, 174)],
+  [limit('uhfLow', 'UHF lower limit (MHz)', 0x0ccc, 400), limit('uhfHigh', 'UHF upper limit (MHz)', 0x0cce, 520)],
+];
+
 export const SETTING_GROUPS = [
-  'Radio', 'VFO & scan', 'Display & buttons', 'Bluetooth', 'SMS & Morse',
+  'Radio', 'VFO & scan', bands, 'Display & buttons', 'Bluetooth', 'SMS & Morse',
   'DTMF', 'GNSS', 'APRS identity', 'APRS beacon', 'APRS relay & routing',
 ];
 
@@ -43,6 +51,11 @@ export const SETTINGS = [
   bit('Radio','talkAround','Talk around',0x3014,0x01),
   add('Radio','callCode','Call code',0x3015,opt(Array.from({length:8},(_,i)=>String(i+1)))),
   add('Radio','pttDelay','PTT delay',0x3013,opt(Array.from({length:30},(_,i)=>`${(i+1)*100} ms`)),{mask:0x1f,shift:0}),
+
+  ...limits.flat(),
+  bit(bands,'tx200','200TX',0x0cb3,0x10,4),
+  bit(bands,'tx350','350TX',0x0cb3,0x08,3),
+  bit(bands,'tx500','500TX',0x0cb3,0x04,2),
 
   add('VFO & scan','scanMode','Scan resume',0x0ca9,opt(['Time','Carrier','Stop']),{mask:0xc0,shift:6}),
   add('VFO & scan','scanHang','Scan hang time',0x1f37,opt(Array.from({length:20},(_,i)=>`${(i+1)/2} s`))),
@@ -138,9 +151,18 @@ export const SETTINGS = [
   add('APRS relay & routing','rxPopup','RX popup',0x311b,yesNo),
 ];
 
+// Two packed BCD bytes, most significant first, in tenths of a MHz.
+export function storedLimit(image, {offset}) {
+  if (!image[offset] || image[offset] === 0xff) return null;
+  const digits = ((image[offset] << 8) | image[offset+1]).toString(16);
+  return /^\d+$/.test(digits) ? Number(digits) / 10 : null;
+}
+
 export function readSetting(image, setting) {
   const {offset, type, mask, shift = 0, length} = setting;
   if (!(image instanceof Uint8Array) || image.length < 0x3148) throw new Error('TD-H9 image is incomplete.');
+  if (type === 'bandLimit') return String(storedLimit(image, setting) ?? setting.fallback);
+  if (offset === 0x0cb3 && image[offset] === 0xff) return '0';
   if (setting.id === 'morseOn' && image[offset] === 0xff) return '0';
   if (setting.id.startsWith('morse') && image[offset] === 0xff) return 'Uninitialized';
   if (type === 'text') {
@@ -154,19 +176,47 @@ export function readSetting(image, setting) {
 }
 
 export function writeSetting(image, setting, value) {
-  const {offset, type, mask, shift = 0, length} = setting;
-  const next = image.slice();
-  if (value === readSetting(image, setting)) return next;
-  if (setting.id === 'morseOn' && image[offset] === 0xff && value === '1') {
-    next[offset] = 0x25; // observed when Morse was enabled on a tested TD-H9
-    return next;
+  return writeSettings(image, [[setting, value]]);
+}
+
+// Check the final pair so both ends can move in a single Apply or JSON import.
+export function writeSettings(image, changes) {
+  const next = new Uint8Array(image);
+  for (const [setting, value] of changes) setField(next, setting, value);
+  for (const [low, high] of limits) {
+    if (![low, high].some(s => readSetting(image, s) !== readSetting(next, s))) continue;
+    if (Number(readSetting(next, low)) >= Number(readSetting(next, high))) {
+      throw new Error(`${low.label} must be below the upper limit.`);
+    }
   }
-  if (setting.id.startsWith('morse') && image[offset] === 0xff) throw new Error('This Morse setting is uninitialized on this radio image.');
+  return next;
+}
+
+function setField(next, setting, value) {
+  const {offset, type, mask, shift = 0, length} = setting;
+  if (value === readSetting(next, setting)) return;
+  // Erased memory means Off. Never enable sibling TX flags on first edit.
+  if (offset === 0x0cb3 && next[offset] === 0xff) next[offset] &= ~0xdc;
+  if (type === 'bandLimit') {
+    const mhz = Number(value);
+    if (!/^\d+(?:\.\d)?$/.test(value) || mhz < setting.min || mhz > setting.max)
+      throw new Error(`${setting.label}: enter ${setting.min}–${setting.max} MHz in 0.1 MHz steps.`);
+    if (mhz === Number(readSetting(next, setting))) return;
+    const packed = parseInt(String(Math.round(mhz * 10)), 16);
+    next[offset] = packed >> 8;
+    next[offset+1] = packed & 255;
+    return;
+  }
+  if (setting.id === 'morseOn' && next[offset] === 0xff && value === '1') {
+    next[offset] = 0x25; // observed when Morse was enabled on a tested TD-H9
+    return;
+  }
+  if (setting.id.startsWith('morse') && next[offset] === 0xff) throw new Error('This Morse setting is uninitialized on this radio image.');
   if (type === 'text') {
     if (!/^[\x20-\x7e]*$/.test(value) || value.length > length || (setting.pattern && value && !(new RegExp(`^(?:${setting.pattern})$`).test(value)))) throw new Error(`${setting.label}: use up to ${length} printable ASCII characters.`);
     next.fill(0, offset, offset + length);
     for (let i=0; i<value.length; i++) next[offset+i] = value.charCodeAt(i);
-    return next;
+    return;
   }
   if (!/^\d+$/.test(value)) throw new Error(`${setting.label}: enter a whole number.`);
   const n = Number(value);
@@ -175,7 +225,6 @@ export function writeSetting(image, setting, value) {
   if (type === 'u16le') { next[offset] = n & 255; next[offset+1] = n >> 8; }
   else if (mask !== undefined) next[offset] = (next[offset] & ~mask) | ((n << shift) & mask);
   else next[offset] = n;
-  return next;
 }
 
 export function readFixedPosition(image) {

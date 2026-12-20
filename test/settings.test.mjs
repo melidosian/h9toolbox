@@ -93,3 +93,34 @@ test('Start Scan round-trips for each PF gesture in its own clone-image byte', (
     assert.throws(() => writeSetting(image(), find(id), '9'), /listed/);
   }
 });
+
+test('band limits preserve packed tenths and reject invalid edits', () => {
+  const bytes = image();
+  bytes.set([0x13,0x60,0x17,0x40,0x40,0,0x52,0], 0xcc8);
+  const low = find('uhfLow');
+  assert.deepEqual(['vhfLow','vhfHigh','uhfLow','uhfHigh'].map(id => readSetting(bytes, find(id))), ['136','174','400','520']);
+  const changed = writeSetting(bytes, low, '350.1');
+  assert.equal(readSetting(changed, low), '350.1');
+  assert.deepEqual([...changed.slice(0xccc, 0xcce)], [0x35,0x01]);
+  assert.deepEqual(writeSetting(changed, low, '400'), bytes);
+  for (const value of ['','17.9','350.01','520','550','1e2'])
+    assert.throws(() => writeSetting(bytes, low, value));
+  assert.throws(() => writeSetting(bytes, find('uhfHigh'), '600.1'));
+  const erased = image();
+  assert.equal(readSetting(erased, low), '400');
+  assert.deepEqual(writeSetting(erased, low, '400.0'), erased);
+});
+
+test('TX switches preserve Roger beep and each other, including erased defaults', () => {
+  const bytes = image();
+  for (const [id,mask] of [['tx200',16],['tx350',8],['tx500',4]]) {
+    assert.equal(readSetting(bytes, find(id)), '0');
+    assert.equal(writeSetting(bytes, find(id), '1')[0xcb3], 0x23 | mask);
+    const original = image();
+    original[0xcb3] = 0xab;
+    const changed = writeSetting(original, find(id), id === 'tx350' ? '0' : '1');
+    assert.equal(changed[0xcb3], 0xab ^ mask);
+    assert.equal(readSetting(changed, find('roger')), '2');
+  }
+  assert.equal(writeSetting(bytes, find('roger'), '1')[0xcb3], 0x63);
+});

@@ -1,5 +1,5 @@
 import { CHANNEL_COUNT, readChannel, writeChannel, clearChannel } from './channel.mjs';
-import { SETTINGS, SETTING_GROUPS, readSetting, writeSetting } from './settings.mjs?v=20261126dualwatch';
+import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings } from './settings.mjs?v=band-limits';
 import { checkLongName, longNameField } from './channel-labels.mjs';
 
 export const PORTABLE_FORMAT = 'td-h9-web-programmer';
@@ -24,7 +24,7 @@ function fromHex(value, expectedLength, label) {
 }
 function visibleSetting(image, setting) {
   const raw = readSetting(image, setting);
-  if (setting.type !== 'select' || raw === 'Uninitialized') return setting.type === 'number' || setting.type === 'u16le' ? Number(raw) : raw;
+  if (setting.type !== 'select' || raw === 'Uninitialized') return setting.type === 'bandLimit' || setting.type === 'number' || setting.type === 'u16le' ? Number(raw) : raw;
   const option = setting.options.find(([n]) => String(n) === raw);
   return option ? option[1] : `Unknown (${raw})`;
 }
@@ -119,14 +119,16 @@ export function importPortable(data, baseImage = null, existingLongNames = new M
     if (JSON.stringify(portableChannel(current)) === JSON.stringify(nativeChannel)) continue;
     edited = writeChannel(edited, channel.n, channel);
   }
+  const changes = [];
   for (const setting of SETTINGS) {
     const group = data.settings[setting.section];
     if (!group || !Object.hasOwn(group, setting.id)) continue;
     const wanted = group[setting.id];
     if (wanted === 'Uninitialized' || (typeof wanted === 'string' && (/^Unknown \(/.test(wanted) || wanted.startsWith('Raw: ')))) continue;
     if (wanted === visibleSetting(edited, setting)) continue;
-    edited = writeSetting(edited, setting, inputSetting(edited, setting, wanted));
+    changes.push([setting, inputSetting(edited, setting, wanted)]);
   }
+  edited = writeSettings(edited, changes);
   return {original, edited, baselineLongNames, longNames};
 }
 

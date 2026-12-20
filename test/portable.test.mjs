@@ -122,3 +122,20 @@ test('portable JSON preserves the working long label and archive baseline separa
   assert.equal(importPortable(exportPortable(original), original, before).longNames.get(199), 'Old name');
   assert.throws(() => importPortable({...archive, originalLongNames:[...archive.originalLongNames, ...archive.originalLongNames]}), /duplicate original/);
 });
+
+test('band settings import checks final pairs and supports older configurations', () => {
+  const original = image();
+  original[0xcb3] = 0x08;
+  const json = exportPortable(original);
+  const bands = json.settings['Band limits & TX'];
+  assert.deepEqual(bands, {vhfLow:136, vhfHigh:174, uhfLow:400, uhfHigh:520, tx200:'Off', tx350:'On', tx500:'Off'});
+  Object.assign(bands, {uhfLow:530.5, uhfHigh:590, tx500:'On'});
+  const expected = original.slice();
+  expected.set([0x53,0x05,0x59,0], 0xccc);
+  expected[0xcb3] = 0x0c;
+  assert.deepEqual(importPortable(json, original).edited, expected);
+  bands.uhfHigh = 530;
+  assert.throws(() => importPortable(json, original), /below/);
+  delete json.settings['Band limits & TX'];
+  assert.deepEqual(importPortable(json, original).edited, original);
+});

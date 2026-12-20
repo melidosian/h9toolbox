@@ -6855,3 +6855,12 @@ displays the live TX route and flags a mismatch. The resident TX guard
 is unchanged. B locked still requires selection of B. The larger Full menu
 uses 60,728 bytes at 0xEA000. The resource modem stage now occupies 2,298
 bytes at 0xF9000 before the unchanged resident at 0xFA000. No radio test yet.
+
+### Web programmer band limits — offline verification
+
+A Normal image had 13 60 17 40 40 00 52 00 at image offsets
+0xCC8–0xCCF (packed BCD tenths of MHz) and 08 at 0xCB3. The programmer
+showed 136–174 and 400–520 MHz, with only 350TX on. A Chromium test
+at 390 px width rejected reversed limits. Changing the UHF limits and
+500TX on a working copy produced an export that matched the expected
+bytes throughout. No radio writes or RF tests.

@@ -1,7 +1,7 @@
 import { CHANNEL_COUNT, CTCSS_TONES, DCS_CODES, readChannel, writeChannel, clearChannel } from './channel.mjs';
-import { SETTINGS, SETTING_GROUPS, readSetting, writeSetting, readFixedPosition } from './settings.mjs?v=20261126dualwatch';
-import { SETTING_HELP } from './settings-help.mjs?v=20261126dualwatch';
-import { exportPortable, importPortable } from './portable.mjs?v=20261126dualwatch';
+import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings, storedLimit, readFixedPosition } from './settings.mjs?v=band-limits';
+import { SETTING_HELP } from './settings-help.mjs?v=band-limits';
+import { exportPortable, importPortable } from './portable.mjs?v=band-limits';
 import { parseMHz, standardOffset, planTransmit } from './channel-plan.mjs';
 import { exportChannels, inspectChannelImport, importChannels } from './channels-file.mjs';
 import { channelShareApi, createChannelShare, openChannelShare, parseChannelShareUrl } from './channel-share.mjs?v=gmrs-simplex';
@@ -1010,6 +1010,14 @@ function renderSettings() {
     const summary = document.createElement('summary');
     summary.textContent = `${group} · ${SETTINGS.filter(s => s.section === group).length}`;
     details.append(summary);
+    if (group === 'Band limits & TX') {
+      const note = document.createElement('p');
+      note.className = 'fine setting-note';
+      note.textContent = 'Normal mode checks saved limits separately from TX switches. Changing a switch leaves the limits unchanged. HAM and GMRS restrictions still apply. Transmit only where authorized.';
+      if (SETTINGS.some(s => s.type === 'bandLimit' && storedLimit(edited, s) === null))
+        note.textContent += ' Missing or unreadable limits show startup defaults and stay untouched until edited.';
+      details.append(note);
+    }
     const grid = document.createElement('div');
     grid.className = 'settings-grid';
     for (const setting of SETTINGS.filter(s => s.section === group)) {
@@ -1045,7 +1053,7 @@ function renderSettings() {
         control = document.createElement('input');
         control.type = setting.type === 'text' ? (setting.sensitive ? 'password' : 'text') : 'number';
         if (setting.type === 'text') control.maxLength = setting.length;
-        else { control.min = setting.min; control.max = setting.max; control.step = 1; }
+        else { control.min = setting.min; control.max = setting.max; control.step = setting.step ?? 1; }
         control.autocomplete = 'off';
         control.spellcheck = false;
       }
@@ -1077,12 +1085,8 @@ function applySettings() {
   const changed = controls.filter(c => c.value !== c.dataset.original);
   if (!changed.length) { status('Settings unchanged.'); return; }
   try {
-    let next = edited;
-    for (const control of changed) {
-      const setting = SETTINGS.find(s => s.id === control.dataset.setting);
-      next = writeSetting(next, setting, control.value);
-    }
-    edited = next;
+    edited = writeSettings(edited, changed.map(control =>
+      [SETTINGS.find(s => s.id === control.dataset.setting), control.value]));
     $('riskAcknowledged').checked = false;
     $('settingsError').textContent = '';
     renderSettings();
