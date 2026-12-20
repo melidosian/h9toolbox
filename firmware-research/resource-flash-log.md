@@ -6864,3 +6864,12 @@ showed 136–174 and 400–520 MHz, with only 350TX on. A Chromium test
 at 390 px width rejected reversed limits. Changing the UHF limits and
 500TX on a working copy produced an export that matched the expected
 bytes throughout. No radio writes or RF tests.
+
+### Web programmer Work Mode
+
+Stock .38 app+0x71D70 reads bits 3–4 of logical 0xCA0 (image 0xCA8).
+The 0x10200 lookup maps stored Normal/GMRS/HAM (0/1/2) to runtime
+0/2/1. The mode initialization at +0x70FDE uses C2/CA/D2 for those
+stored choices. The programmer edits only the two bits, preserving
+the original clone ID. Chromium export comparisons passed for all three
+choices using an offline HAM fixture. Radio persistence remains untested.

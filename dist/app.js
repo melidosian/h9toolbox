@@ -1,7 +1,7 @@
 import { CHANNEL_COUNT, CTCSS_TONES, DCS_CODES, readChannel, writeChannel, clearChannel } from './channel.mjs';
-import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings, storedLimit, readFixedPosition } from './settings.mjs?v=band-limits';
-import { SETTING_HELP } from './settings-help.mjs?v=band-limit-tips';
-import { exportPortable, importPortable } from './portable.mjs?v=band-limits';
+import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings, storedLimit, readFixedPosition } from './settings.mjs?v=work-mode';
+import { SETTING_HELP } from './settings-help.mjs?v=work-mode';
+import { exportPortable, importPortable } from './portable.mjs?v=work-mode';
 import { parseMHz, standardOffset, planTransmit } from './channel-plan.mjs';
 import { exportChannels, inspectChannelImport, importChannels } from './channels-file.mjs';
 import { channelShareApi, createChannelShare, openChannelShare, parseChannelShareUrl } from './channel-share.mjs?v=gmrs-simplex';

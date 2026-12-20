@@ -124,3 +124,20 @@ test('TX switches preserve Roger beep and each other, including erased defaults'
   }
   assert.equal(writeSetting(bytes, find('roger'), '1')[0xcb3], 0x63);
 });
+
+test('Work Mode matches stock .38 and preserves the source identity and neighboring settings', () => {
+  const mode = find('workMode');
+  const bytes = image();
+  bytes[7] = 0x48;
+  bytes[0xca8] = 0xd2;
+  assert.equal(readSetting(bytes, mode), '2');
+  for (const [label, expected] of [['HAM',0xd2], ['Normal',0xc2], ['GMRS',0xca]]) {
+    const [value] = mode.options.find(([, name]) => name === label);
+    const next = writeSetting(bytes, mode, String(value));
+    const reference = bytes.slice();
+    reference[0xca8] = expected;
+    assert.deepEqual(next, reference);
+    assert.equal(readSetting(next, mode), String(value));
+  }
+  assert.throws(() => writeSetting(bytes, mode, '3'), /listed value/);
+});

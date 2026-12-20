@@ -1,6 +1,7 @@
 // Plain-language descriptions for every editable radio setting.
 // Keep these keyed to SETTINGS ids so the labels and firmware layout stay separate.
 export const SETTING_HELP = Object.freeze({
+  workMode: 'Sets the mode for the next startup. After writing, power the radio off and on, then check Radio Info → Work Mode. Stock v1.0.41 may ignore this setting and start in Normal mode.',
   vhfLow: 'We recommend 136 MHz in Normal mode. Enter up to one decimal place.',
   vhfHigh: 'We recommend 174 MHz in Normal mode. This is separate from the scan limits.',
   uhfLow: 'We recommend 200 MHz in Normal mode. A 400 MHz lower limit can exclude 350 MHz even with 350TX on.',

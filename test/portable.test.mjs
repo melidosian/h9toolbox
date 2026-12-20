@@ -128,7 +128,7 @@ test('band settings import checks final pairs and supports older configurations'
   original[0xcb3] = 0x08;
   const json = exportPortable(original);
   const bands = json.settings['Band limits & TX'];
-  assert.deepEqual(bands, {vhfLow:136, vhfHigh:174, uhfLow:400, uhfHigh:520, tx200:'Off', tx350:'On', tx500:'Off'});
+  assert.deepEqual(bands, {workMode:'Unknown (3)', vhfLow:136, vhfHigh:174, uhfLow:400, uhfHigh:520, tx200:'Off', tx350:'On', tx500:'Off'});
   Object.assign(bands, {uhfLow:530.5, uhfHigh:590, tx500:'On'});
   const expected = original.slice();
   expected.set([0x53,0x05,0x59,0], 0xccc);
@@ -138,4 +138,19 @@ test('band settings import checks final pairs and supports older configurations'
   assert.throws(() => importPortable(json, original), /below/);
   delete json.settings['Band limits & TX'];
   assert.deepEqual(importPortable(json, original).edited, original);
+});
+
+test('saved Work Mode can change without relabeling a HAM backup or modifying channels', () => {
+  const bytes = image();
+  bytes[7] = 0x48;
+  bytes[0xca8] = 0xd2;
+  const json = exportPortable(bytes);
+  const group = json.settings['Band limits & TX'];
+  assert.equal(group.workMode, 'HAM');
+  group.workMode = 'Normal';
+  const expected = bytes.slice();
+  expected[0xca8] = 0xc2;
+  assert.deepEqual(importPortable(json, bytes).edited, expected);
+  delete group.workMode;
+  assert.deepEqual(importPortable(json, bytes).edited, bytes);
 });

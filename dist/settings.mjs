@@ -52,6 +52,8 @@ export const SETTINGS = [
   add('Radio','callCode','Call code',0x3015,opt(Array.from({length:8},(_,i)=>String(i+1)))),
   add('Radio','pttDelay','PTT delay',0x3013,opt(Array.from({length:30},(_,i)=>`${(i+1)*100} ms`)),{mask:0x1f,shift:0}),
 
+  // Stock .38 stores Normal, GMRS, HAM as 0, 1, 2. The image header identifies the source radio.
+  bit(bands,'workMode','Work Mode',0x0ca8,0x18,3,[[2,'HAM'],[0,'Normal'],[1,'GMRS']]),
   ...limits.flat(),
   bit(bands,'tx200','200TX',0x0cb3,0x10,4),
   bit(bands,'tx350','350TX',0x0cb3,0x08,3),

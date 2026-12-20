@@ -1,5 +1,5 @@
 import { CHANNEL_COUNT, readChannel, writeChannel, clearChannel } from './channel.mjs';
-import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings } from './settings.mjs?v=band-limits';
+import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings } from './settings.mjs?v=work-mode';
 import { checkLongName, longNameField } from './channel-labels.mjs';
 
 export const PORTABLE_FORMAT = 'td-h9-web-programmer';
