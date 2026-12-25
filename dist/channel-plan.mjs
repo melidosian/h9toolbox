@@ -46,3 +46,18 @@ export function planTransmit(rxInput, {direction = 0, autoDirection = false, cus
   const inferred = autoDirection && choice !== Number(direction);
   return {direction: choice, tx: formatMHz(tx), message: `${band.name} ${choice === 1 ? '−' : '+'}${band.offset} MHz${inferred ? ' suggested from the US output range' : ''}. Verify the repeater listing.`};
 }
+
+// US GMRS interstitials only. The adjacent 467 MHz repeater inputs are
+// separate channels. Compare integer 10 Hz units, as stored by the radio.
+export function gmrsPowerPlan(tx) {
+  const mhz = parseMHz(tx);
+  if (mhz === null) return null;
+  const units = Math.round(mhz * 100000);
+  for (const [base, first, power] of [[46256250, 1, 1], [46756250, 8, 0]]) {
+    const index = (units - base) / 2500;
+    if (Number.isInteger(index) && index >= 0 && index < 7) {
+      return {channel: first + index, power};
+    }
+  }
+  return null;
+}

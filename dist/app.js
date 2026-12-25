@@ -1,8 +1,8 @@
 import { CHANNEL_COUNT, CTCSS_TONES, DCS_CODES, readChannel, writeChannel, clearChannel } from './channel.mjs';
 import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings, storedLimit, readFixedPosition } from './settings.mjs?v=work-mode';
 import { SETTING_HELP } from './settings-help.mjs?v=work-mode';
-import { exportPortable, importPortable } from './portable.mjs?v=work-mode';
-import { parseMHz, standardOffset, planTransmit } from './channel-plan.mjs';
+import { exportPortable, importPortable, planRadioCopy } from './portable.mjs?v=h9-copy';
+import { parseMHz, standardOffset, planTransmit, gmrsPowerPlan } from './channel-plan.mjs?v=gmrs-power';
 import { exportChannels, inspectChannelImport, importChannels } from './channels-file.mjs';
 import { channelShareApi, createChannelShare, openChannelShare, parseChannelShareUrl } from './channel-share.mjs?v=gmrs-simplex';
 import { serializeChannelsCsv, parseChannelsCsv } from './channels-csv.mjs';
@@ -46,6 +46,9 @@ let backupSaved = false;
 let selectedChannel = null;
 let txManuallyEdited = false;
 let directionAuto = false;
+let originalPower = 2;
+let originalTx = null;
+let manualPower = false;
 let customShift = null;
 let busy = false;
 let incoming = [];
@@ -143,6 +146,7 @@ function refresh() {
   $('useConnectedImage').disabled = busy;
   $('saveConnectedBackup').disabled = busy;
   $('openFile').disabled = busy;
+  $('copyFile').disabled = busy || !connected;
   $('exportJson').disabled = busy || !edited;
   $('exportArchive').disabled = busy || !edited;
   $('exportImg').disabled = busy || !edited;
@@ -156,14 +160,17 @@ function refresh() {
   refreshIncomingShare();
   $('applySettings').disabled = busy || !edited;
   const awaitingComparison = Boolean(restoreFile && !restoreFile.compared);
-  $('riskAcknowledged').disabled = busy || !edited || awaitingComparison;
+  const copy = restoreFile?.copy;
+  const staleCopy = copy && copy.session !== (usbSession ?? device);
+  $('copySummary').hidden = !copy;
+  $('riskAcknowledged').disabled = busy || !edited || awaitingComparison || staleCopy;
   const count = edited && baseline ? changedBlocks().length : 0;
   const longNames = pendingLongNames().filter(change => !change.implicit).length;
   const summaries = [count ? `${count} changed block${count === 1 ? '' : 's'}` : '',
     longNames ? `${longNames} long name${longNames === 1 ? '' : 's'}` : ''].filter(Boolean);
   $('changeCount').textContent = awaitingComparison ? 'Awaiting radio read' : summaries.join(' · ') || 'No changes';
   $('restoreNote').hidden = !restoreFile;
-  if (restoreFile) {
+  if (restoreFile && !copy) {
     const {name: filename, skipped} = restoreFile;
     let note = awaitingComparison
       ? 'Connect and read the radio to compare its current channels and settings with this backup.'
@@ -171,11 +178,17 @@ function refresh() {
     if (skipped) note += ` Kept ${skipped} block${skipped === 1 ? '' : 's'} from the radio outside the writable regions.`;
     $('restoreNote').textContent = note;
   }
-  $('writeConfirmation').textContent = restoreFile
+  if (copy) {
+    const note = staleCopy ? 'Connection changed. Select the source file again for this destination.' : copy.summary;
+    $('copySummary').textContent = $('restoreNote').textContent = note;
+  }
+  $('writeConfirmation').textContent = copy
+    ? 'I have reviewed the copied channels and settings and want to write them to this destination H9.'
+    : restoreFile
     ? 'I confirm the backup came from this radio and I have reviewed the channels and settings to restore.'
     : 'I have reviewed my channels and settings and am ready to write these changes to my radio.';
   $('write').disabled = busy || !connected || (usbSession && !sparseSerialWrites) ||
-    awaitingComparison || !$('riskAcknowledged').checked || (!count && !longNames);
+    awaitingComparison || staleCopy || !$('riskAcknowledged').checked || (!count && !longNames);
   $('radioMode').textContent = edited ? `${modeName(edited)} image` : 'No image';
   $('logoCard').hidden = !(toolbox && connected);
   $('toolboxNote').hidden = !toolbox;
@@ -394,7 +407,8 @@ async function connectBluetooth() {
   if ($('profile').value === 'custom' && !extraUuid) throw new Error('Enter the custom service UUID first.');
   const optionalServices = [...new Set([...profiles.map(p => p.service), ...(extraUuid ? [extraUuid] : [])])];
   status('Choose your TD-H9 in the Bluetooth device picker.');
-  device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'TD-H9' }], optionalServices });
+  const discovery = $('showRenamed').checked ? {acceptAllDevices: true} : {filters: [{namePrefix: 'TD-H9'}]};
+  device = await navigator.bluetooth.requestDevice({...discovery, optionalServices});
   device.addEventListener('gattserverdisconnected', bluetoothDisconnected);
   const server = await device.gatt.connect();
   let services;
@@ -443,6 +457,11 @@ async function connectSerial() {
   resourceRadio = session.radio;
 }
 function clearConnection() {
+  // A browser may reuse the BluetoothDevice object on the next connection.
+  if (restoreFile?.copy) {
+    restoreFile.copy.session = undefined;
+    $('riskAcknowledged').checked = false;
+  }
   device?.removeEventListener('gattserverdisconnected', bluetoothDisconnected);
   notifyChar?.removeEventListener('characteristicvaluechanged', onNotification);
   device = null;
@@ -481,7 +500,7 @@ function startConnection(open) {
     await readRadio();
   });
 }
-async function readRadio() {
+async function readRadio({forCopy = false} = {}) {
   let entered = false;
   try {
     status(`Reading backup from ${connectedName()}…`);
@@ -546,6 +565,7 @@ async function readRadio() {
     $('progressBar').style.width = '100%';
     $('progressLabel').textContent = `100% · Read complete in ${formatDuration((performance.now() - began) / 1000)}`;
     validateImage(image);
+    if (forCopy) return {image, names};
     if (restoreFile && !restoreFile.compared) {
       radioBackup = {image, names};
       compareRestoreImage(radioBackup);
@@ -558,13 +578,14 @@ async function readRadio() {
     }
   } finally { if (entered) await exitProgramming(); }
 }
-function useRadioImage({image, names}) {
-  restoreFile = null;
+function useRadioImage({image, names}, copy = null) {
+  restoreFile = copy ? {name: copy.fileName, compared: true, copy: {session: copy.session, summary: copy.summary}} : null;
   baseline = image;
-  edited = image.slice();
+  edited = copy ? copy.plan.edited : image.slice();
   originalBackup = image.slice();
   baselineLongNames = names;
-  editedLongNames = new Map([...(names ?? [])].filter(([, name]) => name !== ''));
+  editedLongNames = copy ? copy.plan.longNames : new Map([...(names ?? [])].filter(([, name]) => name !== ''));
+  if (copy) $('search').value = '';
   backupSaved = false;
   radioBackup = null;
   selectedChannel = null;
@@ -780,13 +801,15 @@ async function openChannels(event) {
   });
   event.target.value = '';
 }
+async function readJsonFile(file) {
+  if (file.size > 2_000_000) throw new Error('JSON file is too large for a TD-H9 image.');
+  try { return JSON.parse(await file.text()); }
+  catch { throw new Error('Could not parse the JSON file.'); }
+}
 async function openJson(event) {
   const file = event.target.files?.[0]; if (!file) return;
   await work(async () => {
-    if (file.size > 2_000_000) throw new Error('JSON file is too large for a TD-H9 image.');
-    let document;
-    try { document = JSON.parse(await file.text()); }
-    catch { throw new Error('Could not parse the JSON file.'); }
+    const document = await readJsonFile(file);
     const configuration = document.formatVersion === 2;
     const parsed = importPortable(document, configuration ? edited : null, editedLongNames);
     if (!configuration) {
@@ -804,6 +827,41 @@ async function openJson(event) {
     status(`Opened ${file.name}: ${changedBlocks().length} changed block${changedBlocks().length === 1 ? '' : 's'}. Connect the same radio before writing.`);
   });
   event.target.value = '';
+}
+async function copyFromRadio(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  event.target.value = '';
+  await work(async () => {
+    if (!connectedName()) throw new Error('Connect the destination H9 before choosing the source file.');
+    $('riskAcknowledged').checked = false;
+    const session = usbSession ?? device;
+    let source;
+    if (/\.img$/i.test(file.name)) {
+      if (file.size !== undefined && file.size !== IMAGE_SIZE) throw new Error('Choose a complete TD-H9 programmer image.');
+      source = new Uint8Array(await file.arrayBuffer());
+      validateImage(source);
+    } else if (/\.json$/i.test(file.name)) {
+      source = await readJsonFile(file);
+    } else throw new Error('Choose a TD-H9 .img or JSON backup.');
+    if ((changedBlocks().length || pendingLongNames().length) &&
+        !window.confirm('Replace staged edits with the copy from another H9?')) return;
+    const target = await readRadio({forCopy: true});
+    if (session !== (usbSession ?? device)) throw new Error('Destination disconnected. Choose the file again.');
+    const plan = planRadioCopy(source, target.image, target.names);
+    const mode = modeName(target.image);
+    let summary = `${file.name} (${plan.sourceMode}) → ${connectedName()} (${mode}). ` +
+      (plan.full ? 'Replace channel list.' : 'Merge listed channels.') +
+      ` ${plan.removed} channel${plan.removed === 1 ? '' : 's'} marked for removal. Destination work mode preserved.`;
+    if (mode !== plan.sourceMode) summary += ' Destination band limits and TX switches preserved.';
+    if (plan.omittedNames) summary += ` Long names unavailable on destination. Using ${plan.omittedNames} short name${plan.omittedNames === 1 ? '' : 's'}.`;
+    if (plan.skipped.length) {
+      summary += ` Kept ${plan.skipped.length} unavailable or unset setting${plan.skipped.length === 1 ? '' : 's'}. See the log for details.`;
+      log(`Settings skipped during copy: ${plan.skipped.join(', ')}.`);
+    }
+    useRadioImage(target, {plan, fileName: file.name, session, summary});
+    status('Copy staged for review. Save the destination backup before writing. No radio changes yet.');
+  });
 }
 async function openBackup(event) {
   const file = event.target.files?.[0]; if (!file) return;
@@ -921,7 +979,10 @@ function startEdit(n) {
   $('editTx').value = ch.valid ? ch.tx || '' : '';
   $('editDirection').value = String(ch.valid ? ch.offsetDirection : 0);
   $('editMode').value = ch.valid ? ch.mode : 'FM';
-  $('editPower').value = String(ch.valid ? ch.power : 2);
+  originalPower = ch.valid ? ch.power : 2;
+  originalTx = ch.valid ? parseMHz(ch.tx) : null;
+  manualPower = false;
+  updatePower();
   $('editPttId').value = String(ch.valid ? ch.pttId : 0);
   $('editScramble').querySelector('[data-unknown]')?.remove();
   if (ch.valid && ch.scramble > 16) {
@@ -942,6 +1003,20 @@ function startEdit(n) {
   $('editPanel').hidden = false;
   $('editPanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
+function updatePower() {
+  const tx = $('editTx').value;
+  const plan = gmrsPowerPlan(tx);
+  if (!manualPower) {
+    // Opening an existing channel must not silently change its stored power.
+    const usePlan = plan && parseMHz(tx) !== originalTx;
+    $('editPower').value = String(usePlan ? Math.min(originalPower, plan.power) : originalPower);
+  }
+  const hint = $('powerHint');
+  hint.hidden = !plan;
+  hint.textContent = plan ? `US GMRS ${plan.channel} · ` + (plan.power === 0
+    ? '0.5 W ERP limit. Even Low (nominally 1 W) may exceed it. Verify before transmitting.'
+    : '5 W ERP limit. Verify actual radiated power before transmitting.') : '';
+}
 function updateSuggestedTx() {
   if (!selectedChannel) return;
   if (txManuallyEdited) { $('txHint').textContent = 'Manual TX is preserved. Choose “Use suggested TX” to resume automatic updates.'; return; }
@@ -949,6 +1024,7 @@ function updateSuggestedTx() {
   if (!plan) { $('txHint').textContent = 'Enter a valid RX frequency to calculate TX.'; return; }
   $('editDirection').value = String(plan.direction);
   $('editTx').value = plan.tx ?? '';
+  updatePower();
   $('txHint').textContent = plan.message;
 }
 function createChannel() {
@@ -1112,7 +1188,7 @@ function writableBlock(address) {
 
 function compareRestoreImage({image, names}) {
   if (!same(image.subarray(0, 8), edited.subarray(0, 8))) {
-    throw new Error(`The backup is for TD-H9 ${modeName(edited)} mode, but the radio is in ${modeName(image)} mode. Restore has not been staged.`);
+    throw new Error(`The backup is for TD-H9 ${modeName(edited)} mode, but the radio is in ${modeName(image)} mode. Restore has not been staged. For a second H9, use Copy from another H9 in step 2.`);
   }
   const skipped = changedBlocks(image, edited).filter(address => !writableBlock(address));
   for (const address of skipped) {
@@ -1144,6 +1220,9 @@ function pendingLongNames() {
 
 async function writeChanges() {
   await work(async () => {
+    if (restoreFile?.copy && restoreFile.copy.session !== (usbSession ?? device)) {
+      throw new Error('Destination connection changed. Choose the source file again before writing.');
+    }
     if (restoreFile && !restoreFile.compared) throw new Error('Read the radio to compare it with the backup before writing.');
     if (!$('riskAcknowledged').checked || !baseline || !edited) throw new Error('Review your channels and settings and confirm you are ready to write first.');
     const addresses = changedBlocks();
@@ -1238,6 +1317,7 @@ $('disconnect').addEventListener('click', () => work(async () => {
 }));
 $('read').addEventListener('click', () => work(readRadio));
 $('save').addEventListener('click', saveBackup);
+$('copyFile').addEventListener('change', copyFromRadio);
 $('saveConnectedBackup').addEventListener('click', saveConnectedBackup);
 $('useConnectedImage').addEventListener('click', useConnectedImage);
 $('exportJson').addEventListener('click', () => downloadJson(false));
@@ -1278,7 +1358,8 @@ $('channelRows').addEventListener('click', event => {
 $('createChannel').addEventListener('click', createChannel);
 $('newChannelNumber').addEventListener('keydown', event => { if (event.key === 'Enter') createChannel(); });
 $('editRx').addEventListener('input', updateSuggestedTx);
-$('editTx').addEventListener('input', () => { txManuallyEdited = true; $('txHint').textContent = $('editTx').value.trim() ? 'Manual TX is preserved when RX changes.' : 'Receive-only: TX stays blank when RX changes.'; });
+$('editPower').addEventListener('change', () => { manualPower = true; });
+$('editTx').addEventListener('input', () => { txManuallyEdited = true; updatePower(); $('txHint').textContent = $('editTx').value.trim() ? 'Manual TX is preserved when RX changes.' : 'Receive-only: TX stays blank when RX changes.'; });
 $('editDirection').addEventListener('change', () => { directionAuto = false; txManuallyEdited = false; customShift = null; updateSuggestedTx(); });
 $('suggestTx').addEventListener('click', () => { directionAuto = true; txManuallyEdited = false; customShift = null; updateSuggestedTx(); });
 $('cancelEdit').addEventListener('click', () => { selectedChannel = null; $('editPanel').hidden = true; });

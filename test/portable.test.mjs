@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exportPortable, importPortable } from '../dist/portable.mjs';
+import { exportPortable, importPortable, planRadioCopy } from '../dist/portable.mjs';
 import { readSetting, SETTINGS } from '../dist/settings.mjs';
 import { readChannel, writeChannel } from '../dist/channel.mjs';
 
@@ -153,4 +153,66 @@ test('saved Work Mode can change without relabeling a HAM backup or modifying ch
   assert.deepEqual(importPortable(json, bytes).edited, expected);
   delete group.workMode;
   assert.deepEqual(importPortable(json, bytes).edited, bytes);
+});
+
+test('copy replays archive edits on the source and transfers only recognized data to a second H9', () => {
+  const off = {type:'off',value:'',polarity:'N'};
+  const channel = {name:'SRC',rx:'462.56250',tx:'462.56250',mode:'NFM',power:0,
+    offsetDirection:0,pttId:0,scramble:0,used:true,scan:true,rxTone:off,txTone:off};
+  const source = writeChannel(image(),1,channel);
+  const edited = writeChannel(source,1,{...channel,name:'EDITED'});
+  edited[0xcb1] = 7;
+  edited[0xca8] = 0x10;
+  edited[0xcb3] = 0x10;
+  edited[0x311a] = 42;
+  const dest = writeChannel(image(),2,channel);
+  dest[0xca8] = 0;
+  dest[0xcb3] = 0;
+  const names = new Map([[1,'Edited long name']]);
+  const archive = exportPortable(source,edited,{archive:true,longNames:names});
+  const copied = planRadioCopy(archive,dest,new Map([[2,'Old name']]));
+  assert.equal(copied.full,true);
+  assert.equal(copied.removed,1);
+  assert.equal(readChannel(copied.edited,1).name,'EDITED');
+  assert.equal(readChannel(copied.edited,2).valid,false);
+  assert.equal(copied.longNames.get(1),'Edited long name');
+  assert.equal(copied.longNames.get(2),'');
+  assert.equal(copied.edited[0xcb1],7);
+  assert.equal(copied.edited[0xca8] & 0x18,0);
+  assert.equal(copied.edited[0xcb3] & 0x1c,0x10);
+  assert.equal(copied.edited[0x311a],dest[0x311a]);
+  assert.deepEqual(copied.original,dest);
+  const config = exportPortable(source,edited,{longNames:names});
+  const merged = planRadioCopy(config,dest);
+  assert.equal(merged.full,false);
+  assert.equal(merged.removed,0);
+  assert.equal(merged.omittedNames,1);
+  assert.equal(merged.longNames.size,0);
+  assert.equal(readChannel(merged.edited,2).valid,true);
+  assert.throws(()=>planRadioCopy({...config,model:'TD-H3'},dest), /Unsupported/);
+  assert.throws(()=>planRadioCopy({...archive,mode:'GMRS'},dest), /does not match/);
+  assert.throws(()=>planRadioCopy({...config,mode:'invalid'},dest), /Choose an H9/);
+});
+
+test('malformed source frequencies cannot remove or silence destination channels', () => {
+  for (const field of [0,4]) {
+    const src = image();
+    src.set([0,0x20,0x65,0x14],8+16);
+    src[8+16+field] = 0xfa;
+    assert.throws(() => planRadioCopy(src,image()), /frequency in source channel 1/);
+  }
+});
+
+test('unavailable Morse fields do not block a copy or initialize unsupported options', () => {
+  const dest = image();
+  dest[0x302a] = 0xff;
+  const src = image();
+  src[0x302a] = 0x24;
+  src[0x302b] = 0;
+  src[0xcb1] = 4;
+  const {edited,skipped} = planRadioCopy(src,dest);
+  assert.equal(edited[0x302a],0xff);
+  assert.equal(edited[0x302b],0xff);
+  assert.equal(edited[0xcb1],4);
+  assert.ok(skipped.includes('Morse speed'));
 });

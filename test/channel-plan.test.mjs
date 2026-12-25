@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planTransmit, suggestedDirection } from '../dist/channel-plan.mjs';
+import { gmrsPowerPlan, planTransmit, suggestedDirection } from '../dist/channel-plan.mjs';
 
 test('simplex RX changes keep TX in step', () => {
   assert.deepEqual(planTransmit('146.52000', {autoDirection:true}).tx, '146.52000');
@@ -29,4 +29,15 @@ test('existing custom splits follow RX without being replaced', () => {
   assert.equal(result.tx, '147.42500');
   assert.equal(result.direction, 0);
   assert.equal(planTransmit('146.', {autoDirection:true}), null);
+});
+
+test('US GMRS power suggestions cover exactly the fourteen interstitial TX frequencies', () => {
+  for (const [start, first, power] of [[46256250,1,1],[46756250,8,0]]) {
+    for (let i = 0; i < 7; i++) {
+      const units = start + i * 2500;
+      assert.deepEqual(gmrsPowerPlan(units/100000),{channel: first+i, power});
+      for (const delta of [-1250,-1,1,1250]) assert.equal(gmrsPowerPlan((units+delta)/100000),null);
+    }
+  }
+  for (const tx of ['', null, '467.562501', '467.73750', '462.5375', '146.52']) assert.equal(gmrsPowerPlan(tx),null);
 });

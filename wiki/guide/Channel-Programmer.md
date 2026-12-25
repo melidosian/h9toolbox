@@ -10,6 +10,15 @@ The Programmer edits TD-H9 channels and mapped radio settings in a working image
 
 Bluetooth programming can work on stock and Toolbox. USB-C writing requires firmware that advertises verified sector-aware USB writes. If the page reports a backup-only USB connection, use Bluetooth to write. **Bluetooth options** can select a UART profile, an additional UUID, or a 36/37-byte read reply setting. Start with automatic detection. [Programmer interface](../../dist/programmer/index.html) · [Compatibility](../reference/Firmware-Compatibility.md)
 
+## Copy from another H9
+
+1. On the source H9, save **Original .img** or **Lossless JSON**. Choose JSON to include Toolbox long channel names.
+2. Disconnect the source and connect the destination. If its Bluetooth name no longer starts with TD-H9, open **Bluetooth options** and check **Show all Bluetooth devices**. Select only the intended TD-H9.
+3. In **Read & back up**, expand **Copy from another H9** and choose the source file. The programmer reads the destination again and stages the copy. Save its original backup under a different filename.
+4. Check the removal count, channels, callsign, relay password and TX settings. Review skipped settings in the activity log. Confirm **Write changed blocks** only when ready. Changing connections requires choosing the source again.
+
+An image or lossless archive replaces the entire channel list, clearing channels missing from the source. Config JSON merges listed channels instead. The copy transfers mapped settings while preserving the destination’s work mode and unmapped data. Across modes the destination also keeps its band limits and TX switches. Stock radios use short channel names. The TD-H3 is unsupported.
+
 ## Edit the working image
 
 In **Channels**, search by name or frequency. Turn on **Show empty** to view vacant slots. Use **Create channel** with a number from 1–199 or leave the number blank for the next free slot. Choose **Edit** on an existing row. Apply the row before going to a different channel. **Remove** asks before clearing a slot.
@@ -22,6 +31,10 @@ In **Channels**, search by name or frequency. Turn on **Show empty** to view vac
 | Channel behavior | Enabled, scan inclusion, busy lockout, hopping RX, PTT ID, and scramble code |
 
 RX changes can update TX automatically for simplex and common repeater pairs. For example, the US suggestions include a −600 kHz shift for 146.61–146.97 MHz outputs and +600 kHz for 147.00–147.39 MHz. The 70 cm direction depends on the local repeater. Review both frequencies and tone directions against its listing. A manually entered TX stays fixed until you choose **Use suggested TX** or edit it. [Channel plan logic](../../dist/channel-plan.mjs) · [ARRL band plan](https://www.arrl.org/band-plan)
+
+When you enter a new TX frequency, the editor suggests **Mid** or lower for U.S. GMRS channels 1–7 and **Low** for 8–14. These defaults follow the actual TX frequency, including manual splits. Your manual power selection takes priority. Opening a channel or importing a file preserves saved power.
+
+The [GMRS power limits](https://www.ecfr.gov/current/title-47/section-95.1767) for these groups are 5 W and 0.5 W effective radiated power (ERP), respectively. Even the nominal 1 W Low setting can exceed the 0.5 W limit. Verify equipment eligibility and actual ERP before transmitting.
 
 For bulk changes, use [channel CSV, share links, or the GMRS preset](Channel-Files-and-Sharing.md). All edits and imports stage to the working image.
 

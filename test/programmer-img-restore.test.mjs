@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {writeChannel} from '../dist/channel.mjs';
+import {exportPortable} from '../dist/portable.mjs';
+import {readChannel, writeChannel} from '../dist/channel.mjs';
 
 const page = new URL('../dist/programmer/index.html', import.meta.url);
 const markup = await readFile(page, 'utf8');
@@ -18,7 +19,7 @@ function newElement() {
     replaceChildren(...nodes) { this.children = nodes; },
     add(option) { this.options.push(option); },
     addEventListener(type, handler) { this.handlers[type] = handler; },
-    setAttribute() {}, querySelector() { return newElement(); }, querySelectorAll() { return []; },
+    remove() {}, scrollIntoView() {}, setAttribute() {}, querySelector() { return newElement(); }, querySelectorAll() { return []; },
   };
 }
 async function openProgrammer() {
@@ -56,8 +57,9 @@ async function openProgrammer() {
       refresh();
       return Object.assign(() => writeCount, {probes: () => probeCount, enters: () => enterCount});
     }
+    export {startEdit};
     export function stateForTest() {
-      return {baseline, edited, baselineLongNames, editedLongNames, changed: changedBlocks(), names: pendingLongNames()};
+      return {baseline, originalBackup, edited, baselineLongNames, editedLongNames, changed: changedBlocks(), names: pendingLongNames()};
     }
   `;
   const prior = {};
@@ -82,10 +84,16 @@ async function openProgrammer() {
       await get('openFile').handlers.change({target});
       assert.equal(target.value, '');
     };
+    const copy = async source => {
+      const file = source instanceof Uint8Array
+        ? {name: 'source.img', arrayBuffer: async () => source.slice().buffer}
+        : {name: 'source.json', text: async () => JSON.stringify(source)};
+      await get('copyFile').handlers.change({target: {files: [file], value: file.name}});
+    };
     const read = () => get('read').handlers.click();
     const write = () => get('write').handlers.click();
     const confirm = () => { get('riskAcknowledged').checked = true; get('riskAcknowledged').handlers.change(); };
-    return {...app, get, upload, read, write, confirm, cleanup};
+    return {...app, get, upload, copy, read, write, confirm, cleanup};
   } catch (error) { cleanup(); throw error; }
 }
 function image(mode = 0x48) {
@@ -244,4 +252,123 @@ test('Show empty hides residual names from display and search without changing t
     assert.equal(rows().length, count, query);
   }
   assert.deepEqual(ui.stateForTest().edited, bytes);
+});
+
+test('Copy from another H9 reads a new baseline and writes only mapped data after review', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const source = image(0x48), target = image(0x47);
+  source[0xca8] = 0x90; // HAM, TX display
+  source[0xcb1] = 5;
+  source[0xcb3] = 0;
+  source[0x311a] = 42;
+  source[0x2008] = 12;
+  target[0xca8] = 0x09; // GMRS plus a reserved bit
+  target[0xcb3] = 0x1c;
+  target[0xcb1] = 1;
+  const live = writeChannel(target, 199, {...readChannel(target, 1), tx:''});
+  const before = live.slice();
+  const file = writeChannel(source, 1, {...readChannel(source, 1), name:'HOME',
+    tx:'146.52000', rxTone:{type:'ctcss',value:'67.0'}, txTone:{type:'dcs',value:'023',polarity:'R'}});
+  const radio = ui.useMockRadio(live);
+  await ui.copy(file);
+  assert.equal(radio.enters(), 1);
+  assert.equal(radio(), 0);
+  assert.equal(ui.get('write').disabled, true);
+  assert.match(ui.get('copySummary').textContent, /HAM.*GMRS.*1 channel.*removal/);
+  assert.match(ui.get('writeConfirmation').textContent, /destination H9/);
+  const state = ui.stateForTest();
+  assert.deepEqual(state.originalBackup, before);
+  assert.deepEqual(state.baseline, before);
+  ui.confirm();
+  assert.equal(ui.get('write').disabled, false);
+  await ui.write();
+  assert.equal(radio(), state.changed.length);
+  assert.deepEqual(live, state.edited);
+  assert.deepEqual(live.slice(0,8), before.slice(0,8));
+  assert.equal(live[0xca8], 0x89);
+  assert.equal(live[0xcb1], 5);
+  for (const at of [0xcb3, 0x311a, 0x2008]) assert.equal(live[at],before[at]);
+  assert.equal(readChannel(live,199).valid,false);
+  assert.deepEqual(readChannel(live,1),readChannel(file,1));
+  assert.deepEqual(ui.stateForTest().originalBackup, before);
+  assert.match(ui.get('status').textContent, /read back/);
+});
+
+test('copy rejects other models and stops on destination memory or connection changes', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const src = image(), live = image();
+  const radio = ui.useMockRadio(live);
+  src[3] = 0x33;
+  await ui.copy(src);
+  assert.match(ui.get('status').textContent, /not a TD-H9/);
+  assert.equal(radio.enters(),0);
+  src[3] = 0x39;
+  src[0xcb1] = 4;
+  src[0x306e] = 1;
+  await ui.copy(exportPortable(src));
+  ui.confirm();
+  live[0x306e] = 2;
+  await ui.write();
+  assert.match(ui.get('status').textContent, /memory changed/);
+  assert.equal(radio(),0);
+  const second = ui.useMockRadio(image());
+  ui.confirm();
+  assert.equal(ui.get('write').disabled,true);
+  await ui.write();
+  assert.match(ui.get('status').textContent, /connection changed/);
+  assert.equal(second(),0);
+});
+
+test('power suggestions follow actual TX, preserve operator choices and do not edit on open', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const src = image(0x4e);
+  await ui.upload(writeChannel(src,1,{...readChannel(src,1),rx:'467.56250',tx:'467.56250',power:2}));
+  const power = ui.get('editPower');
+  const input = (id, value) => { ui.get(id).value = value; ui.get(id).handlers.input(); };
+  ui.startEdit(1);
+  assert.equal(power.value,'2');
+  assert.match(ui.get('powerHint').textContent,/0.5 W ERP/);
+  ui.startEdit(2);
+  input('editRx','462.5625');
+  assert.equal(power.value,'1');
+  input('editRx','467.7125');
+  assert.equal(power.value,'0');
+  input('editTx','467.7000');
+  assert.equal(power.value,'2');
+  input('editTx','467.6125');
+  assert.equal(power.value,'0');
+  input('editRx','146.52');
+  assert.equal(power.value,'0');
+  input('editTx','');
+  assert.equal(ui.get('powerHint').hidden,true);
+  ui.get('suggestTx').handlers.click();
+  assert.equal(power.value,'2');
+  power.value='0';
+  power.handlers.change();
+  input('editRx','462.5875');
+  assert.equal(power.value,'0');
+  input('editRx','146.55');
+  assert.equal(power.value,'0');
+  input('editRx','467.5625');
+  ui.get('applyEdit').handlers.click();
+  assert.equal(readChannel(ui.stateForTest().edited,2).power,0);
+});
+
+test('renamed H9 discovery is opt-in and keeps the UART service allowlist', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  const requests = [];
+  ui.get('profile').value = 'auto';
+  navigator.bluetooth.requestDevice = async options => { requests.push(options); throw new Error('Picker cancelled'); };
+  await ui.get('connect').handlers.click();
+  ui.get('showRenamed').checked = true;
+  await ui.get('connect').handlers.click();
+  assert.deepEqual(requests[0].filters,[{namePrefix:'TD-H9'}]);
+  assert.equal(requests[1].acceptAllDevices,true);
+  assert.equal(requests[1].filters,undefined);
+  assert.ok(requests[0].optionalServices.length);
+  assert.deepEqual(requests[0].optionalServices,requests[1].optionalServices);
 });

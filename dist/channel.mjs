@@ -127,6 +127,24 @@ export function readChannel(image, n) {
     offsetDirection: record[14] & 3,
   };
 }
+// Full copies clear destination slots missing from the source. Don't let
+// malformed BCD masquerade as an empty channel or receive-only TX.
+export function checkCopyFrequencies(image) {
+  for (let n = 1; n <= CHANNEL_COUNT; n++) {
+    const at = recordOffset(n);
+    for (const offset of [at, at + 4]) {
+      const field = image.subarray(offset, offset + 4);
+      if (field.every(b => b === 0xff) || field.every(b => b === 0)) {
+        if (offset === at) break;
+        continue;
+      }
+      if (decodeFrequency(field) === null) {
+        throw new Error(`Invalid ${offset === at ? 'RX' : 'TX'} frequency in source channel ${n}. Check the backup before copying.`);
+      }
+    }
+  }
+}
+
 export function writeChannel(image, n, form) {
   const current = readChannel(image, n);
   const rx = encodeFrequency(form.rx, 'RX');

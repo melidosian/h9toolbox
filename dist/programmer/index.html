@@ -76,6 +76,7 @@
             <p class="browser-check unavailable" id="usbUnavailable" hidden>Web Serial is unavailable in this browser.</p>
             <div class="controls"><button id="connect" class="button primary-button">Connect Bluetooth</button><button id="connectUsb" class="button ghost">Connect USB-C</button><button id="disconnect" class="button ghost" disabled>Disconnect</button></div>
             <details class="advanced"><summary>Bluetooth options</summary>
+              <label class="confirm"><input id="showRenamed" type="checkbox"><span>Show all Bluetooth devices to find a renamed H9. Choose only your TD-H9.</span></label>
               <div class="option-row"><label for="profile">UART service</label><select id="profile"><option value="auto">Auto-detect known profiles</option><option value="h9">TD-H9 / FF00</option><option value="nordic">Nordic UART</option><option value="hm10">HM-10 / FFE0</option><option value="feasycom">Feasycom / FFF0</option><option value="custom">Custom service UUID</option></select></div>
               <div class="option-row"><label for="customUuid">Additional service UUID</label><input id="customUuid" type="text" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
               <div class="option-row"><label for="checksum">Read reply</label><select id="checksum"><option value="auto">Auto-detect 36 or 37 bytes</option><option value="no">36 bytes (no checksum)</option><option value="yes">37 bytes (with checksum)</option></select></div>
@@ -86,12 +87,19 @@
           <section class="guide-slide" aria-labelledby="backup-title" hidden>
             <p class="guide-count">Step 2 of 5</p>
             <div class="card-head"><h2 id="backup-title" tabindex="-1">Read &amp; back up</h2><span id="radioMode" class="chip">No image</span></div>
-            <p class="subtext">Save a backup of your radio, or open a saved image to edit offline or restore to the same radio.</p>
+            <p class="subtext">Save a backup, open an image for offline editing or restore this radio. To transfer settings and channels between H9s, use Copy from another H9.</p>
             <div class="controls backup-actions">
               <div class="option-help"><button id="save" class="button ghost" type="button" disabled>Save original .img</button><button class="info-button" type="button" aria-label="About Save original image" aria-describedby="help-save" aria-expanded="false"></button><span class="tooltip-text" id="help-save" role="tooltip">Downloads an untouched CHIRP-compatible image. Use a JSON archive to include channel long names.</span></div>
               <div class="option-help"><label class="button ghost file-label">Open .img or JSON<input id="openFile" type="file" accept=".img,.json,application/octet-stream,application/json"></label><button class="info-button" type="button" aria-label="About Open image or JSON" aria-describedby="help-open" aria-expanded="false"></button><span class="tooltip-text" id="help-open" role="tooltip">An .img opens offline for editing. When you connect the radio, the Programmer compares its current data with the .img. A config JSON needs a radio read or .img first. A lossless JSON archive can open by itself.</span></div>
               <button id="read" class="button ghost" type="button" disabled hidden>Read radio again</button>
             </div>
+            <details class="advanced">
+              <summary>Copy from another H9</summary>
+              <p class="fine" id="copyHelp">Connect the destination TD-H9 and choose a file from the source H9. An .img or lossless JSON replaces the channel list, including empty slots. Config JSON merges listed channels. Both copy supported settings, including callsigns and passwords. The destination keeps its work mode. If the modes differ, it also keeps its band limits and TX switches.</p>
+              <div class="controls"><label class="button ghost file-label">Choose source .img or JSON<input id="copyFile" type="file" accept=".img,.json,application/octet-stream,application/json" aria-describedby="copyHelp" disabled></label></div>
+              <p class="fine">The programmer reads the destination again. Review the copy before writing. Use Save original .img to keep the destination backup.</p>
+            </details>
+            <p id="copySummary" class="fine" role="status" hidden></p>
             <section class="connected-backup" id="connectedBackup" hidden>
               <p class="fine">Your working image is open. You can download the backup from this connection or use it as the working image.</p>
               <div class="controls"><button id="saveConnectedBackup" class="button ghost" type="button">Save radio backup .img</button><button id="useConnectedImage" class="button ghost" type="button">Use radio image</button></div>
@@ -141,8 +149,8 @@
                 <label>TX MHz<input id="editTx" type="text" inputmode="decimal" placeholder="146.52000"></label>
                 <label>Offset direction<select id="editDirection"><option value="0">None / split</option><option value="1">Minus (−)</option><option value="2">Plus (+)</option><option value="3">Unknown / preserve</option></select></label>
                 <label>Modulation &amp; width<select id="editMode"><option value="FM">FM · wide</option><option value="NFM">FM · narrow</option><option value="AM">AM · wide</option><option value="NAM">AM · narrow</option></select></label>
-                <label>Transmit power<select id="editPower"><option value="0">Low · 1 W</option><option value="1">Mid · 5 W</option><option value="2">High · 10 W</option><option value="3">Unknown · preserve</option></select></label>
-              </div><div class="tx-assist"><span id="txHint" class="fine">Changing RX updates TX.</span><button id="suggestTx" class="text-button" type="button">Use suggested TX</button></div><p class="fine">US suggestions: 2 m ±0.600 MHz, 1.25 m −1.600 MHz, 70 cm ±5.000 MHz. 70 cm direction varies locally; verify the repeater listing. <a href="https://www.arrl.org/band-plan" target="_blank" rel="noreferrer">ARRL band plan</a></p></fieldset>
+                <label>Transmit power<select id="editPower" aria-describedby="powerHint"><option value="0">Low · 1 W</option><option value="1">Mid · 5 W</option><option value="2">High · 10 W</option><option value="3">Unknown · preserve</option></select></label>
+              </div><p class="fine" id="powerHint" role="status" hidden></p><div class="tx-assist"><span id="txHint" class="fine">Changing RX updates TX.</span><button id="suggestTx" class="text-button" type="button">Use suggested TX</button></div><p class="fine">US suggestions: 2 m ±0.600 MHz, 1.25 m −1.600 MHz, 70 cm ±5.000 MHz. 70 cm direction varies locally; verify the repeater listing. <a href="https://www.arrl.org/band-plan" target="_blank" rel="noreferrer">ARRL band plan</a></p></fieldset>
               <fieldset class="editor-section"><legend>Squelch tones</legend><div class="tone-grid">
                 <div class="tone-box"><h4>Transmit tone</h4><div class="edit-grid">
                   <label>Type<select id="editTxToneType"><option value="off">Off</option><option value="ctcss">CTCSS</option><option value="dcs">DCS</option><option value="raw">Unknown · preserve</option></select></label>
@@ -219,6 +227,6 @@
     </main>
     <footer><div class="footer-links">H9 Toolbox <span>Independent TD-H9 programming tool · <a href="https://github.com/melidosian/h9toolbox" target="_blank" rel="noopener noreferrer">GitHub repository</a> · <a href="https://chirpmyradio.com/issues/12216" target="_blank" rel="noopener noreferrer">Protocol reference</a></span></div><p class="ai-disclosure"><strong>AI disclosure:</strong> H9 Toolbox was entirely and responsibly AI generated under human direction. Save an untouched backup and review your settings before writing.<br><strong>Analytics:</strong> Google Analytics measures visits and site interactions on h9toolbox.com. H9 Toolbox does not send radio images, channels, or settings to Analytics.</p></footer>
   </div>
-  <script type="module" src="../app.js?v=empty-channel-names"></script>
+  <script type="module" src="../app.js?v=h9-copy-power"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { CHANNEL_COUNT, readChannel, writeChannel, clearChannel } from './channel.mjs';
+import { CHANNEL_COUNT, readChannel, writeChannel, clearChannel, checkCopyFrequencies } from './channel.mjs?v=h9-copy';
 import { SETTINGS, SETTING_GROUPS, readSetting, writeSettings } from './settings.mjs?v=work-mode';
 import { checkLongName, longNameField } from './channel-labels.mjs';
 
@@ -139,4 +139,66 @@ function readArchiveImage(data) {
   for (let i = 0; i < data.memoryBlocks.length; i++) original.set(fromHex(data.memoryBlocks[i], MEMORY_BLOCK_SIZE, `memoryBlocks[${i}]`), 8 + i*MEMORY_BLOCK_SIZE);
   validImage(original);
   return original;
+}
+
+// Only the separate Copy action may translate a source to another H9 mode.
+// Decode archives against their own baseline first. Never use the source
+// header, raw blocks or verification baseline for a destination write.
+export function planRadioCopy(source, destination, destinationNames = null) {
+  validImage(destination);
+  const full = source instanceof Uint8Array || source?.formatVersion === ARCHIVE_VERSION;
+  let config;
+  if (full) {
+    const decoded = source instanceof Uint8Array ? {edited: source} : importPortable(source);
+    validImage(decoded.edited);
+    checkCopyFrequencies(decoded.edited);
+    config = exportPortable(decoded.edited, decoded.edited, {longNames: decoded.longNames});
+  } else {
+    if (source?.formatVersion !== PORTABLE_VERSION || !Object.values(modes).includes(source.mode) ||
+        !Array.isArray(source.channels) || !source.settings || typeof source.settings !== 'object') {
+      throw new Error('Choose an H9 image, lossless archive or configuration JSON.');
+    }
+    config = source;
+  }
+
+  const mode = modes[destination[7]];
+  const settings = {};
+  const skipped = [];
+  for (const s of SETTINGS) {
+    if (s.id === 'workMode' || (config.mode !== mode && s.section === 'Band limits & TX')) continue;
+    const group = config.settings[s.section];
+    if (!group || !Object.hasOwn(group, s.id)) continue;
+    const value = group[s.id];
+    // Some factory images contain erased numeric fields outside the UI range.
+    const unavailable = s.id.startsWith('morse') && s.id !== 'morseOn' &&
+      readSetting(destination, s) === 'Uninitialized' &&
+      !(s.offset === 0x302a && group.morseOn === 'On');
+    if (unavailable || value === 'Uninitialized' || /^(Unknown \(|Raw: )/.test(value) ||
+        (typeof value === 'number' && (value < s.min || value > s.max))) {
+      skipped.push(s.label);
+      continue;
+    }
+    (settings[s.section] ??= {})[s.id] = value;
+  }
+
+  const channels = config.channels.map(ch => ({...ch}));
+  if (full) {
+    const populated = new Set(channels.map(ch => ch.n));
+    for (let n = 1; n <= CHANNEL_COUNT; n++) {
+      if (!populated.has(n) && readChannel(destination, n).valid) channels.push({n, clear: true});
+    }
+  }
+  const result = importPortable({...config, mode, settings, channels}, destination, destinationNames ?? new Map());
+  let omittedNames = 0;
+  for (const ch of channels) {
+    if (!destinationNames) {
+      if (ch.longName && !ch.clear) omittedNames++;
+      result.longNames.delete(ch.n);
+    } else if (full && !ch.longName && destinationNames.get(ch.n)) {
+      // An old destination label must not hide the new channel's short name.
+      result.longNames.set(ch.n, '');
+    }
+  }
+  const removed = channels.filter(ch => ch.clear && readChannel(destination, ch.n).valid).length;
+  return {...result, sourceMode: config.mode, full, removed, skipped, omittedNames};
 }
