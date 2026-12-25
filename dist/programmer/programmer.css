@@ -76,3 +76,40 @@
 .programmer-help .advanced { margin: 0 14px; padding: 12px 0; }
 .programmer-help .advanced summary { padding: 0; }
 .programmer-help .advanced p { padding: 8px 0 0; }
+
+#fileChoice {
+  color: #edf7f6;
+  background: #132831;
+  border: 1px solid #42616a;
+  border-radius: 16px;
+  padding: clamp(18px, 4vw, 28px);
+  width: min(510px, calc(100% - 28px));
+  box-shadow: 0 16px 64px #0006;
+}
+#fileChoice::backdrop { background: #051019bd; }
+#fileChoice h2 { outline: none; font-size: 1.35rem; letter-spacing: -.025em; margin: 0; }
+#fileChoice p { color: #bad0d3; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+#fileChoice #fileChoiceName { margin: 6px 0 20px; color: #91dfbe; }
+.file-action {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  padding: 15px 38px 15px 16px;
+  position: relative;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #192f39;
+  border: 1px solid #41616b;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.file-action + .file-action { margin-top: 10px; }
+.file-action span { font-size: .875rem; line-height: 1.45; color: #bad0d3; }
+.file-action::after {
+  content: ""; position: absolute; right: 18px; top: calc(50% - 5px);
+  width: 8px; height: 8px; border: solid #94dfbf; border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.file-action:hover, .file-action:focus-visible { background: #1a3d3e; border-color: #8cdeb6; }
+#fileChoice button:focus-visible { outline: 2px solid #8cdeb6; outline-offset: 3px; }

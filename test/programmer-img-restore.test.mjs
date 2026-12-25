@@ -19,6 +19,17 @@ function newElement() {
     replaceChildren(...nodes) { this.children = nodes; },
     add(option) { this.options.push(option); },
     addEventListener(type, handler) { this.handlers[type] = handler; },
+    focus() {},
+    showModal() {
+      this.open = true;
+      this.shown = (this.shown || 0) + 1;
+      queueMicrotask(() => this.close(this.choice));
+    },
+    close(value) {
+      this.open = false;
+      if (value !== undefined) this.returnValue = value;
+      this.handlers.close();
+    },
     remove() {}, scrollIntoView() {}, setAttribute() {}, querySelector() { return newElement(); }, querySelectorAll() { return []; },
   };
 }
@@ -79,17 +90,16 @@ async function openProgrammer() {
   };
   try {
     const app = await import(`data:text/javascript;base64,${Buffer.from(source + mock).toString('base64')}#${Math.random()}`);
-    const upload = async image => {
-      const target = {files: [{name: 'synthetic.img', arrayBuffer: async () => image.slice().buffer}], value: 'synthetic.img'};
-      await get('openFile').handlers.change({target});
-      assert.equal(target.value, '');
-    };
-    const copy = async source => {
+    const upload = async (source, choice = 'restore') => {
+      get('fileChoice').choice = choice === 'escape' ? undefined : choice;
       const file = source instanceof Uint8Array
         ? {name: 'source.img', arrayBuffer: async () => source.slice().buffer}
         : {name: 'source.json', text: async () => JSON.stringify(source)};
-      await get('copyFile').handlers.change({target: {files: [file], value: file.name}});
+      const target = {files: [file], value: file.name};
+      await get('openFile').handlers.change({target});
+      assert.equal(target.value, '');
     };
+    const copy = source => upload(source, 'copy');
     const read = () => get('read').handlers.click();
     const write = () => get('write').handlers.click();
     const confirm = () => { get('riskAcknowledged').checked = true; get('riskAcknowledged').handlers.change(); };
@@ -254,7 +264,7 @@ test('Show empty hides residual names from display and search without changing t
   assert.deepEqual(ui.stateForTest().edited, bytes);
 });
 
-test('Copy from another H9 reads a new baseline and writes only mapped data after review', async t => {
+test('Copy via Open .img or JSON reads a new baseline and writes only mapped data after review', async t => {
   const ui = await openProgrammer();
   t.after(ui.cleanup);
   const source = image(0x48), target = image(0x47);
@@ -372,3 +382,56 @@ test('renamed H9 discovery is opt-in and keeps the UART service allowlist', asyn
   assert.ok(requests[0].optionalServices.length);
   assert.deepEqual(requests[0].optionalServices,requests[1].optionalServices);
 });
+
+
+test('one file picker offers both actions only when connected, and cancel or Escape preserves edits', async t => {
+  const ui = await openProgrammer();
+  t.after(ui.cleanup);
+  assert.doesNotMatch(markup, /id="copyFile"|Copy from another H9/);
+  assert.match(markup, /value="restore".*?Restore backup/s);
+  assert.match(markup, /value="copy".*?Copy channels and settings to this radio/s);
+  const original = image();
+  await ui.upload(original);
+  const changed = original.slice();
+  changed[0xcb1] = 4;
+  await ui.upload(exportPortable(changed));
+  const dialog = ui.get('fileChoice');
+  assert.equal(dialog.shown, undefined);
+  assert.equal(ui.stateForTest().edited[0xcb1], 4);
+  const radio = ui.useMockRadio(original);
+  dialog.returnValue = 'copy';
+  await ui.upload(original, 'escape');
+  await ui.upload(original, 'cancel');
+  assert.equal(dialog.shown, 2);
+  assert.equal(dialog.open, false);
+  assert.equal(ui.stateForTest().edited[0xcb1], 4);
+  assert.equal(radio.enters(), 0);
+  assert.equal(radio(), 0);
+});
+
+for (const archive of [false, true]) {
+  test('connected JSON restore uses the latest destination backup, archive=' + archive, async t => {
+    const ui = await openProgrammer();
+    t.after(ui.cleanup);
+    const target = image(), src = image();
+    target[0xcb1] = 3;
+    src[0xcb1] = 5;
+    src[0x2008] = 8;
+    const radio = ui.useMockRadio(target);
+    await ui.upload(exportPortable(src, src, {archive}));
+    assert.equal(ui.get('fileChoice').shown, 1);
+    assert.equal(radio.enters(), 1);
+    assert.equal(radio(), 0);
+    const state = ui.stateForTest();
+    assert.deepEqual(state.originalBackup, target);
+    assert.deepEqual(state.baseline, target);
+    assert.equal(state.edited[0xcb1], 5);
+    assert.equal(state.edited[0x2008], target[0x2008]);
+    assert.equal(ui.get('write').disabled, true);
+    assert.match(ui.get('fileChoiceNote').textContent, archive ? /replaces/ : /merge/);
+    ui.confirm();
+    await ui.write();
+    assert.equal(target[0xcb1], 5);
+    assert.match(ui.get('status').textContent, /read back/);
+  });
+}

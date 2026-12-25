@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="../landing.css?v=20261108c">
   <link rel="stylesheet" href="../firmware-update/update.css?v=20261119f">
   <link rel="stylesheet" href="../boot-logo/logo.css?v=20261108c">
-  <link rel="stylesheet" href="./programmer.css?v=channel-share">
+  <link rel="stylesheet" href="./programmer.css?v=file-choice">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"H9 Toolbox TD-H9 Radio Programmer","url":"https://h9toolbox.com/programmer/","description":"Program a TIDRADIO TD-H9 over Bluetooth or USB-C in Chrome or Edge: read and back up the radio, edit channels and radio settings, import and export CSV and JSON, and write changes. On H9 Toolbox Firmware it reads faster and can change the boot logo.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, ChromeOS (desktop Chrome or Edge)","browserRequirements":"Requires Web Bluetooth or Web Serial (desktop Chrome or Edge)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Read and back up the radio over Bluetooth or USB-C","Edit channels and radio settings","Channel CSV import and export","Readable and lossless JSON","Writes only changed blocks with readback","Fast reads and boot logo changes on H9 Toolbox Firmware"],"about":{"@type":"Product","name":"TIDRADIO TD-H9","brand":{"@type":"Brand","name":"TIDRADIO"},"category":"Handheld two-way radio"},"publisher":{"@type":"Organization","name":"H9 Toolbox","url":"https://h9toolbox.com/","sameAs":["https://github.com/melidosian/h9toolbox"]}}</script>
 </head>
 <body>
@@ -87,18 +87,12 @@
           <section class="guide-slide" aria-labelledby="backup-title" hidden>
             <p class="guide-count">Step 2 of 5</p>
             <div class="card-head"><h2 id="backup-title" tabindex="-1">Read &amp; back up</h2><span id="radioMode" class="chip">No image</span></div>
-            <p class="subtext">Save a backup, open an image for offline editing or restore this radio. To transfer settings and channels between H9s, use Copy from another H9.</p>
+            <p class="subtext">Save an original backup or open a file to edit, restore or copy to this radio.</p>
             <div class="controls backup-actions">
               <div class="option-help"><button id="save" class="button ghost" type="button" disabled>Save original .img</button><button class="info-button" type="button" aria-label="About Save original image" aria-describedby="help-save" aria-expanded="false"></button><span class="tooltip-text" id="help-save" role="tooltip">Downloads an untouched CHIRP-compatible image. Use a JSON archive to include channel long names.</span></div>
-              <div class="option-help"><label class="button ghost file-label">Open .img or JSON<input id="openFile" type="file" accept=".img,.json,application/octet-stream,application/json"></label><button class="info-button" type="button" aria-label="About Open image or JSON" aria-describedby="help-open" aria-expanded="false"></button><span class="tooltip-text" id="help-open" role="tooltip">An .img opens offline for editing. When you connect the radio, the Programmer compares its current data with the .img. A config JSON needs a radio read or .img first. A lossless JSON archive can open by itself.</span></div>
+              <div class="option-help"><label class="button ghost file-label">Open .img or JSON<input id="openFile" type="file" accept=".img,.json,application/octet-stream,application/json"></label><button class="info-button" type="button" aria-label="About Open image or JSON" aria-describedby="help-open" aria-expanded="false"></button><span class="tooltip-text" id="help-open" role="tooltip">With a radio connected, choose whether to restore its backup or copy from another H9. Offline, open an .img or lossless JSON first to edit or import config JSON.</span></div>
               <button id="read" class="button ghost" type="button" disabled hidden>Read radio again</button>
             </div>
-            <details class="advanced">
-              <summary>Copy from another H9</summary>
-              <p class="fine" id="copyHelp">Connect the destination TD-H9 and choose a file from the source H9. An .img or lossless JSON replaces the channel list, including empty slots. Config JSON merges listed channels. Both copy supported settings, including callsigns and passwords. The destination keeps its work mode. If the modes differ, it also keeps its band limits and TX switches.</p>
-              <div class="controls"><label class="button ghost file-label">Choose source .img or JSON<input id="copyFile" type="file" accept=".img,.json,application/octet-stream,application/json" aria-describedby="copyHelp" disabled></label></div>
-              <p class="fine">The programmer reads the destination again. Review the copy before writing. Use Save original .img to keep the destination backup.</p>
-            </details>
             <p id="copySummary" class="fine" role="status" hidden></p>
             <section class="connected-backup" id="connectedBackup" hidden>
               <p class="fine">Your working image is open. You can download the backup from this connection or use it as the working image.</p>
@@ -227,6 +221,22 @@
     </main>
     <footer><div class="footer-links">H9 Toolbox <span>Independent TD-H9 programming tool · <a href="https://github.com/melidosian/h9toolbox" target="_blank" rel="noopener noreferrer">GitHub repository</a> · <a href="https://chirpmyradio.com/issues/12216" target="_blank" rel="noopener noreferrer">Protocol reference</a></span></div><p class="ai-disclosure"><strong>AI disclosure:</strong> H9 Toolbox was entirely and responsibly AI generated under human direction. Save an untouched backup and review your settings before writing.<br><strong>Analytics:</strong> Google Analytics measures visits and site interactions on h9toolbox.com. H9 Toolbox does not send radio images, channels, or settings to Analytics.</p></footer>
   </div>
-  <script type="module" src="../app.js?v=h9-copy-power"></script>
+  <dialog id="fileChoice" aria-labelledby="fileChoiceTitle" aria-describedby="fileChoiceName fileChoiceNote">
+    <form method="dialog">
+      <h2 id="fileChoiceTitle" tabindex="-1" autofocus>Restore or copy?</h2>
+      <p id="fileChoiceName"></p>
+      <button class="file-action" value="restore" type="submit">
+        <strong>Restore backup</strong>
+        <span>Use a backup from this radio in the same work mode.</span>
+      </button>
+      <button class="file-action" value="copy" type="submit">
+        <strong>Copy channels and settings to this radio</strong>
+        <span>Use a file from another H9. Keep this radio’s work mode.</span>
+      </button>
+      <p id="fileChoiceNote"></p>
+      <button type="submit" class="button ghost" value="cancel">Cancel</button>
+    </form>
+  </dialog>
+  <script type="module" src="../app.js?v=file-choice"></script>
 </body>
 </html>
