@@ -90,8 +90,60 @@ static int write_speed(uint8_t value)
            record == wanted ? RADIO_OK : RADIO_IO_ERROR;
 }
 
+/* A separate Toolbox record keeps display preferences out of the codeplug. */
+enum { TEXT_SIZE_VM = 246, TEXT_SIZE_MAGIC = 0x48395400,
+       WORK_MODE_VM = 245, WORK_MODE_MAGIC = 0x48394d00 };
+unsigned radio_live_mode(void) { return BAND_REGION; }
+
+static int preference(unsigned offset, uint8_t *value, int save)
+{
+    unsigned mode = offset == RADIO_WORK_MODE;
+    unsigned key = mode ? WORK_MODE_VM : TEXT_SIZE_VM;
+    unsigned tag = mode ? WORK_MODE_MAGIC : TEXT_SIZE_MAGIC;
+    uint32_t record;
+    int n = radio_vm_read(key, &record, sizeof record);
+    if (n == -252) {
+        unsigned fallback = mode ? BAND_REGION : 0;
+        if (fallback > 2) return RADIO_INVALID;
+        record = tag + fallback;
+    }
+    else if (n != sizeof record || record < tag || record > tag + 2)
+        return RADIO_IO_ERROR;
+    if (!save) *value = (uint8_t)record;
+    else {
+        if (*value > 2) return RADIO_INVALID;
+        record = tag + *value;
+        if (radio_vm_write(key, &record, sizeof record) != sizeof record)
+            return RADIO_IO_ERROR;
+    }
+    return RADIO_OK;
+}
+
+#ifdef H9_SPEECH
+/* Separate, guarded Toolbox record. Reject unknown layouts and reserved bits. */
+static int access_preference(uint8_t *value, int save)
+{
+    const unsigned key = 244, magic = 0x48394100u;
+    uint32_t record;
+    int length = radio_vm_read(key,&record,4);
+    if (length == -252) record = magic;
+    else if (length != 4 || (record & ~127u) != magic) return RADIO_IO_ERROR;
+    if (!save) *value = (uint8_t)record;
+    else {
+        if (*value > 127) return RADIO_INVALID;
+        record = magic + *value;
+        if (radio_vm_write(key,&record,4) != 4) return RADIO_IO_ERROR;
+    }
+    return RADIO_OK;
+}
+#endif
+
 static int read_setting(unsigned offset, void *dst, unsigned length)
 {
+#ifdef H9_SPEECH
+    if (offset == RADIO_ACCESS) return length == 1 ? access_preference(dst,0) : RADIO_INVALID;
+#endif
+    if (offset == RADIO_TEXT_SIZE || offset == RADIO_WORK_MODE) return length == 1 ? preference(offset, dst, 0) : RADIO_INVALID;
     if (offset == GNSS_SPEED_OFFSET)
         return length == 1 ? gnss_read_speed(dst) : RADIO_INVALID;
     if (offset == RADIO_33CM_SETTING) {
@@ -115,6 +167,18 @@ static int read_setting(unsigned offset, void *dst, unsigned length)
 }
 static int write_setting(unsigned offset, const void *src, unsigned length)
 {
+#ifdef H9_SPEECH
+    if (offset == RADIO_ACCESS) {
+        if (length != 1) return RADIO_INVALID;
+        uint8_t value = *(const uint8_t *)src;
+        return access_preference(&value,1);
+    }
+#endif
+    if (offset == RADIO_TEXT_SIZE || offset == RADIO_WORK_MODE) {
+        if (length != 1) return RADIO_INVALID;
+        uint8_t size = *(const uint8_t *)src;
+        return preference(offset, &size, 1);
+    }
     if (offset == GNSS_SPEED_OFFSET)
         return length == 1 ? write_speed(*(const uint8_t *)src) : RADIO_INVALID;
     if (offset == RADIO_33CM_SETTING) {

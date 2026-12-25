@@ -52,7 +52,7 @@ BINDINGS = {
 def validate(setting_ids=None, action_ids=None, module_ids=None):
     inventory = json.loads((ROOT / "stock-menu-v1.0.38.json").read_text())
     if setting_ids is None:
-        setting_ids = set(re.findall(r'^\s*\{ "([^"]+)", "[^"]+", \d+,', (ROOT / "radio_settings_catalog.h").read_text(), re.M))
+        setting_ids = set(re.findall(r'^\s*\{ (?:RADIO_ID\()?"([^"]+)"\)?, "[^"]+", \d+,', (ROOT / "radio_settings_catalog.h").read_text(), re.M))
     if action_ids is None:
         action_ids = set(re.findall(r'^\s*\{"([^"]+)",', (ROOT / "radio_actions_catalog.c").read_text(), re.M))
     if module_ids is None: module_ids = {"GPS", "APRS", ".APRS STORE", "APRS MSG", "APRS SEND"}

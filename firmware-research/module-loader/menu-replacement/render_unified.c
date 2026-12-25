@@ -8,6 +8,8 @@
 static uint32_t host_tick, host_selection;
 static max_align_t list_storage[128];
 #define H9_RADIO_SETTINGS
+#define H9_BASE_41
+unsigned radio_live_mode(void) { return 1; }
 #define MENU_TICK host_tick
 #define MENU_SELECTION host_selection
 #define MENU_LIST_STORAGE ((struct menu_list *)list_storage)
@@ -90,4 +92,28 @@ int main(int argc, char **argv)
     state.editing = 0;
     draw_menu(&loader, &list, &state, &view);
     frame(argv[1], "messages");
+
+    for (unsigned size = 0; size < 3; ++size) {
+        state.size = size;
+        settings_image[RADIO_TEXT_SIZE] = size;
+        settings_image[RADIO_WORK_MODE] = 1;
+        for (unsigned page = RADIO_FIRST; page < MENU_GROUPS; ++page) {
+            for (unsigned row = 0; row < list.sections[page].count; ++row) {
+                struct menu_option item = menu_option(&list, page, row);
+                if (item.action) continue;
+                const struct radio_setting *set = &radio_settings[item.index];
+                if (set->offset != RADIO_TEXT_SIZE && set->offset != RADIO_WORK_MODE) continue;
+                menu_open(&list, &state, &view, page, row);
+                state.editing = set->offset == RADIO_WORK_MODE;
+                if (state.editing) {
+                    assert(!radio_begin(&radio_stock_storage, set, &state.radio_draft));
+                    assert(!radio_adjust(&state.radio_draft, 1));
+                }
+                draw_menu(&loader, &list, &state, &view);
+                char name[32];
+                snprintf(name, sizeof name, "%s-%u", state.editing ? "mode" : "size", size);
+                frame(argv[1], name);
+            }
+        }
+    }
 }

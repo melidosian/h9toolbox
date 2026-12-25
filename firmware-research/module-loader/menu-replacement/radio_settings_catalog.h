@@ -2,6 +2,11 @@
 #ifndef RADIO_SETTINGS_CATALOG_H
 #define RADIO_SETTINGS_CATALOG_H
 #include "radio_settings.h"
+#ifdef H9_COMPACT_IDS
+#define RADIO_ID(s) ""
+#else
+#define RADIO_ID(s) s
+#endif
 static const struct radio_choice radio_choices_0[] = {
     { 0, "0" },
     { 1, "1" },
@@ -292,6 +297,9 @@ static const struct radio_choice radio_choices_44[] = {
     { 6, "Weather" },
     { 7, "PTT2" },
     { 8, "OD PTT" },
+#ifdef H9_SPEECH
+    { 10, "Speak status" },
+#endif
 };
 static const struct radio_choice radio_choices_45[] = {
     { 0, "None" },
@@ -304,6 +312,9 @@ static const struct radio_choice radio_choices_45[] = {
     { 7, "PTT2" },
     { 8, "OD PTT" },
     { 9, "Start Scan" },
+#ifdef H9_SPEECH
+    { 10, "Speak status" },
+#endif
 };
 static const struct radio_choice radio_choices_46[] = {
     { 0, "None" },
@@ -316,6 +327,9 @@ static const struct radio_choice radio_choices_46[] = {
     { 7, "PTT2" },
     { 8, "OD PTT" },
     { 9, "Start Scan" },
+#ifdef H9_SPEECH
+    { 10, "Speak status" },
+#endif
 };
 static const struct radio_choice radio_choices_47[] = {
     { 0, "None" },
@@ -325,6 +339,9 @@ static const struct radio_choice radio_choices_47[] = {
     { 4, "Tone" },
     { 5, "Alarm" },
     { 6, "Weather" },
+#ifdef H9_SPEECH
+    { 10, "Speak status" },
+#endif
 };
 static const struct radio_choice radio_choices_48[] = {
     { 0, "None" },
@@ -335,6 +352,9 @@ static const struct radio_choice radio_choices_48[] = {
     { 5, "Alarm" },
     { 6, "Weather" },
     { 9, "Start Scan" },
+#ifdef H9_SPEECH
+    { 10, "Speak status" },
+#endif
 };
 static const struct radio_choice radio_choices_49[] = {
     { 0, "None" },
@@ -345,6 +365,9 @@ static const struct radio_choice radio_choices_49[] = {
     { 5, "Alarm" },
     { 6, "Weather" },
     { 9, "Start Scan" },
+#ifdef H9_SPEECH
+    { 10, "Speak status" },
+#endif
 };
 static const struct radio_choice radio_choices_50[] = {
     { 0, "Off" },
@@ -414,7 +437,7 @@ static const struct radio_choice radio_choices_61[] = {
 static const struct radio_choice radio_choices_62[] = {
     { 0, "Degrees" },
     { 1, "Degrees + minutes" },
-    { 2, "Degrees + minutes + seconds" },
+    { 2, "Deg/min/sec" },
 };
 static const struct radio_choice radio_choices_63[] = {
     { 0, "UTC-12" },
@@ -632,22 +655,60 @@ static const struct radio_choice radio_choices_122[] = {
     { 1, "On" },
 };
 static const struct radio_choice radio_choices_123[] = {
+    { 0, "Normal" },
+    { 1, "HAM" },
+    { 2, "GMRS" },
+};
+static const struct radio_choice radio_choices_124[] = {
+    { 0, "Compact" },
+    { 1, "Large" },
+    { 2, "Extra large" },
+};
+static const struct radio_choice radio_choices_125[] = {
     { 0, "Slow (stock)" },
     { 1, "Normal" },
     { 2, "Fast" },
 };
-static const struct radio_choice radio_choices_124[] = {
+static const struct radio_choice radio_choices_126[] = {
     { 0, "Stock" },
     { 1, "Short" },
     { 2, "Shorter" },
     { 3, "Shortest" },
     { 4, "Instant" },
 };
-static const struct radio_choice radio_choices_125[] = {
+static const struct radio_choice radio_choices_127[] = {
     { 0, "Stock" },
     { 1, "Wide" },
     { 2, "Wide+" },
 };
+#ifdef H9_SPEECH
+static const struct radio_choice radio_choices_128[] = {
+    { 0, "Off" },
+    { 1, "On" },
+};
+static const struct radio_choice radio_choices_129[] = {
+    { 0, "Full" },
+    { 1, "Terse" },
+};
+static const struct radio_choice radio_choices_130[] = {
+    { 0, "On" },
+    { 1, "Off" },
+};
+static const struct radio_choice radio_choices_131[] = {
+    { 0, "On" },
+    { 1, "Off" },
+};
+static const struct radio_choice radio_choices_132[] = {
+    { 0, "Off" },
+    { 1, "On" },
+};
+static const struct radio_choice radio_choices_133[] = {
+    { 0, "Radio" },
+    { 1, "Half" },
+    { 2, "Quarter" },
+    { 3, "Eighth" },
+};
+#endif
 enum {
     RADIO_GROUP_RADIO = 0,
     RADIO_GROUP_VFO_SCAN = 1,
@@ -658,6 +719,7 @@ enum {
     RADIO_GROUP_APRS_IDENTITY = 6,
     RADIO_GROUP_APRS_BEACON = 7,
     RADIO_GROUP_APRS_RELAY_ROUTING = 8,
+    RADIO_GROUP_ACCESSIBILITY = 9,
     RADIO_MENU_COLOR = 37
 };
 static const char *const radio_setting_groups[] = {
@@ -670,135 +732,149 @@ static const char *const radio_setting_groups[] = {
     "APRS identity",
     "APRS beacon",
     "APRS relay & routing",
+#ifdef H9_SPEECH
+    "Accessibility",
+#endif
 };
 static const struct radio_setting radio_settings[] = {
     { "squelch", "Squelch", 3241, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_0, 10, 0 },
-    { "voicePrompt", "Voice prompt", 3233, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 1, 0, 0, 0, radio_choices_1, 2, 0 },
-    { "keyLock", "Auto keypad lock", 3233, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 16, 4, 0, 0, radio_choices_2, 2, 0 },
-    { "beep", "Key beep", 3233, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 4, 2, 0, 0, radio_choices_3, 2, 0 },
-    { "txLight", "Display on TX", 3232, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 128, 7, 0, 0, radio_choices_4, 2, 0 },
-    { "rxLight", "Display on RX", 3232, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 64, 6, 0, 0, radio_choices_5, 2, 0 },
+    { RADIO_ID("voicePrompt"), "Voice prompt", 3233, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 1, 0, 0, 0, radio_choices_1, 2, 0 },
+    { RADIO_ID("keyLock"), "Auto keypad lock", 3233, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 16, 4, 0, 0, radio_choices_2, 2, 0 },
+    { RADIO_ID("beep"), "Key beep", 3233, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 4, 2, 0, 0, radio_choices_3, 2, 0 },
+    { RADIO_ID("txLight"), "Display on TX", 3232, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 128, 7, 0, 0, radio_choices_4, 2, 0 },
+    { RADIO_ID("rxLight"), "Display on RX", 3232, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 64, 6, 0, 0, radio_choices_5, 2, 0 },
     { "dualWatchEnabled", "Dual Watch", 3235, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 4, 2, 0, 0, radio_choices_6, 2, 0 },
     { "voxGain", "VOX gain", 3239, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 7, 0, 0, 0, radio_choices_7, 6, 0 },
-    { "voxDelay", "VOX delay", 3246, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_8, 3, 0 },
-    { "backlight", "Backlight timer", 3245, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_9, 5, 0 },
-    { "brightness", "Display brightness", 3229, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_10, 5, 0 },
-    { "breathLed", "Breathing LED", 3247, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 112, 4, 0, 0, radio_choices_11, 5, 0 },
-    { "timeout", "TX timeout", 3242, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_12, 8, 0 },
-    { "roger", "Roger beep", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 192, 6, 0, 0, radio_choices_13, 3, 0 },
-    { "alarm", "Alarm mode", 3247, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 1, 0, 0, 0, radio_choices_14, 2, 0 },
-    { "repeaterTone", "Repeater tone", 3234, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 48, 4, 0, 0, radio_choices_15, 4, 0 },
-    { "micGain", "Microphone gain", 7968, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_16, 10, 0 },
-    { "powerSave", "Battery saver", 3244, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_17, 5, 0 },
-    { "tailClean", "Squelch tail elimination", 3239, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 64, 6, 0, 0, radio_choices_18, 2, 0 },
-    { "talkAround", "Talk around", 12300, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 1, 0, 0, 0, radio_choices_19, 2, 0 },
-    { "callCode", "Call code", 12301, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_20, 8, 0 },
-    { "pttDelay", "PTT delay", 12299, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 31, 0, 0, 0, radio_choices_21, 30, 0 },
+    { RADIO_ID("voxDelay"), "VOX delay", 3246, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_8, 3, 0 },
+    { RADIO_ID("backlight"), "Backlight timer", 3245, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_9, 5, 0 },
+    { "brightness", "Brightness", 3229, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_10, 5, 0 },
+    { RADIO_ID("breathLed"), "Breathing LED", 3247, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 112, 4, 0, 0, radio_choices_11, 5, 0 },
+    { RADIO_ID("timeout"), "TX timeout", 3242, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_12, 8, 0 },
+    { RADIO_ID("roger"), "Roger beep", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 192, 6, 0, 0, radio_choices_13, 3, 0 },
+    { RADIO_ID("alarm"), "Alarm mode", 3247, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 1, 0, 0, 0, radio_choices_14, 2, 0 },
+    { RADIO_ID("repeaterTone"), "Repeater tone", 3234, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 48, 4, 0, 0, radio_choices_15, 4, 0 },
+    { RADIO_ID("micGain"), "Mic gain", 7968, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_16, 10, 0 },
+    { RADIO_ID("powerSave"), "Battery saver", 3244, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_17, 5, 0 },
+    { RADIO_ID("tailClean"), "Squelch tail elimination", 3239, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 64, 6, 0, 0, radio_choices_18, 2, 0 },
+    { RADIO_ID("talkAround"), "Talk around", 12300, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 1, 0, 0, 0, radio_choices_19, 2, 0 },
+    { RADIO_ID("callCode"), "Call code", 12301, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_20, 8, 0 },
+    { RADIO_ID("pttDelay"), "PTT delay", 12299, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 31, 0, 0, 0, radio_choices_21, 30, 0 },
     { "scanMode", "Scan resume", 3233, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 192, 6, 0, 0, radio_choices_22, 3, 0 },
-    { "scanHang", "Scan hang time", 7983, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 0, radio_choices_23, 20, 0 },
-    { "aMode", "VFO A mode", 3234, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 3, 0, 0, 0, radio_choices_24, 3, 0 },
-    { "bMode", "VFO B mode", 3235, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 3, 0, 0, 0, radio_choices_25, 3, 0 },
-    { "aStep", "VFO A step", 3240, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 240, 4, 0, 0, radio_choices_26, 9, 0 },
-    { "bStep", "VFO B step", 3240, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 15, 0, 0, 0, radio_choices_27, 9, 0 },
-    { "aChannel", "VFO A default channel", 3236, 1, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 1, 199, 0, 0, 0 },
-    { "bChannel", "VFO B default channel", 3237, 1, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 1, 199, 0, 0, 0 },
-    { "fmMode", "Broadcast FM mode", 3234, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 128, 7, 0, 0, radio_choices_30, 2, 0 },
-    { "fmChannel", "Broadcast FM channel", 3238, 1, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 1, 25, 0, 0, 0 },
-    { "fmInterrupt", "Broadcast FM interrupt", 3234, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 8, 3, 0, 0, radio_choices_32, 2, 0 },
-    { "rangerHigh", "Scan upper limit (MHz)", 7979, 2, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 999, 0, 0, 0 },
-    { "rangerLow", "Scan lower limit (MHz)", 7981, 2, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 999, 0, 0, 0 },
-    { "language", "Menu language", 7976, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_35, 9, 0 },
-    { "display", "Display layout", 7977, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_36, 3, 0 },
-    { "color", "Menu color", 7978, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_37, 18, 0 },
-    { "aLabel", "VFO A label", 3234, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 4, 2, 0, 0, radio_choices_38, 2, 0 },
-    { "bLabel", "VFO B label", 3235, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 16, 4, 0, 0, radio_choices_39, 2, 0 },
-    { "powerOnType", "Power-on display", 3235, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 192, 6, 0, 0, radio_choices_40, 3, 0 },
-    { "powerLine1", "Power-on line 1", 7168, 16, RADIO_TEXT, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, 0, 0, 0 },
-    { "powerLine2", "Power-on line 2", 7184, 16, RADIO_TEXT, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, 0, 0, 0 },
-    { "powerLine3", "Power-on line 3", 7200, 16, RADIO_TEXT, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, 0, 0, 0 },
-    { "topShort", "Top short press", 3216, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_44, 9, 0 },
-    { "pf1Short", "PF1 short press", 3217, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_45, 10, 0 },
-    { "pf2Short", "PF2 short press", 3218, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_46, 10, 0 },
-    { "topLong", "Top long press", 3219, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_47, 7, 0 },
-    { "pf1Long", "PF1 long press", 3220, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_48, 8, 0 },
-    { "pf2Long", "PF2 long press", 3221, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_49, 8, 0 },
-    { "btOn", "Bluetooth extended mode", 7969, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_50, 2, 0 },
-    { "btMode", "Bluetooth role", 7970, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_51, 2, 0 },
-    { "btMic", "Bluetooth mic gain", 7971, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_52, 5, 0 },
-    { "btSpeaker", "Bluetooth speaker gain", 7972, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_53, 5, 0 },
-    { "odPtt", "OD PTT", 7973, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_54, 2, 0 },
-    { "odMode", "OD mode", 7974, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_55, 3, 0 },
-    { "decode", "DTMF decode", 3224, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 1, 0, 0, 0, radio_choices_56, 2, 0 },
-    { "autoReset", "DTMF auto reset", 3225, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 3, 0, 0, 0, radio_choices_57, 4, 0 },
-    { "decodeResponse", "DTMF response", 3226, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 3, 0, 0, 0, radio_choices_58, 4, 0 },
-    { "dtmfSpeed", "DTMF speed", 3227, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 7, 0, 0, 0, radio_choices_59, 8, 0 },
-    { "sidetone", "DTMF sidetone", 3232, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 2, 1, 0, 0, radio_choices_60, 2, 0 },
-    { "gnssOn", "GNSS", 12390, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_61, 2, 0 },
-    { "positionFormat", "Coordinate format", 12391, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_62, 3, 0 },
-    { "timeZone", "Time zone", 12392, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_63, 25, 0 },
-    { "speedUnit", "Speed unit", 12393, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_64, 4, 0 },
-    { "distanceUnit", "Distance unit", 12394, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_65, 3, 0 },
-    { "altitudeUnit", "Altitude unit", 12395, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_66, 2, 0 },
-    { "aprsOn", "APRS", 12412, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_67, 2, 0 },
-    { "siteType", "Position source", 12411, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_68, 2, 0 },
+    { RADIO_ID("scanHang"), "Scan hang time", 7983, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 0, radio_choices_23, 20, 0 },
+    { RADIO_ID("aMode"), "VFO A mode", 3234, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 3, 0, 0, 0, radio_choices_24, 3, 0 },
+    { RADIO_ID("bMode"), "VFO B mode", 3235, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 3, 0, 0, 0, radio_choices_25, 3, 0 },
+    { RADIO_ID("aStep"), "VFO A step", 3240, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 240, 4, 0, 0, radio_choices_26, 9, 0 },
+    { RADIO_ID("bStep"), "VFO B step", 3240, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 15, 0, 0, 0, radio_choices_27, 9, 0 },
+    { RADIO_ID("aChannel"), "VFO A default channel", 3236, 1, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 1, 199, 0, 0, 0 },
+    { RADIO_ID("bChannel"), "VFO B default channel", 3237, 1, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 1, 199, 0, 0, 0 },
+    { RADIO_ID("fmMode"), "Broadcast FM mode", 3234, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 128, 7, 0, 0, radio_choices_30, 2, 0 },
+    { RADIO_ID("fmChannel"), "Broadcast FM channel", 3238, 1, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 1, 25, 0, 0, 0 },
+    { RADIO_ID("fmInterrupt"), "Broadcast FM interrupt", 3234, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 8, 3, 0, 0, radio_choices_32, 2, 0 },
+    { RADIO_ID("rangerHigh"), "Scan upper limit (MHz)", 7979, 2, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 999, 0, 0, 0 },
+    { RADIO_ID("rangerLow"), "Scan lower limit (MHz)", 7981, 2, RADIO_NUMBER, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 999, 0, 0, 0 },
+    { RADIO_ID("language"), "Menu language", 7976, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_35, 9, 0 },
+    { RADIO_ID("display"), "Display layout", 7977, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_36, 3, 0 },
+    { RADIO_ID("color"), "Menu color", 7978, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_37, 18, 0 },
+    { RADIO_ID("aLabel"), "VFO A label", 3234, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 4, 2, 0, 0, radio_choices_38, 2, 0 },
+    { RADIO_ID("bLabel"), "VFO B label", 3235, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 16, 4, 0, 0, radio_choices_39, 2, 0 },
+    { RADIO_ID("powerOnType"), "Power-on display", 3235, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 192, 6, 0, 0, radio_choices_40, 3, 0 },
+    { RADIO_ID("powerLine1"), "Power-on line 1", 7168, 16, RADIO_TEXT, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("powerLine2"), "Power-on line 2", 7184, 16, RADIO_TEXT, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("powerLine3"), "Power-on line 3", 7200, 16, RADIO_TEXT, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("topShort"), "Top short", 3216, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_44, sizeof radio_choices_44 / sizeof *radio_choices_44, 0 },
+    { RADIO_ID("pf1Short"), "PF1 short", 3217, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_45, sizeof radio_choices_45 / sizeof *radio_choices_45, 0 },
+    { RADIO_ID("pf2Short"), "PF2 short", 3218, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_46, sizeof radio_choices_46 / sizeof *radio_choices_46, 0 },
+    { RADIO_ID("topLong"), "Top long", 3219, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_47, sizeof radio_choices_47 / sizeof *radio_choices_47, 0 },
+    { RADIO_ID("pf1Long"), "PF1 long", 3220, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_48, sizeof radio_choices_48 / sizeof *radio_choices_48, 0 },
+    { RADIO_ID("pf2Long"), "PF2 long", 3221, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_49, sizeof radio_choices_49 / sizeof *radio_choices_49, 0 },
+    { RADIO_ID("btOn"), "Bluetooth extended mode", 7969, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_50, 2, 0 },
+    { RADIO_ID("btMode"), "Bluetooth role", 7970, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_51, 2, 0 },
+    { RADIO_ID("btMic"), "Bluetooth mic gain", 7971, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_52, 5, 0 },
+    { RADIO_ID("btSpeaker"), "Bluetooth speaker gain", 7972, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_53, 5, 0 },
+    { RADIO_ID("odPtt"), "OD PTT", 7973, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_54, 2, 0 },
+    { RADIO_ID("odMode"), "OD mode", 7974, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_55, 3, 0 },
+    { RADIO_ID("decode"), "DTMF decode", 3224, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 1, 0, 0, 0, radio_choices_56, 2, 0 },
+    { RADIO_ID("autoReset"), "DTMF auto reset", 3225, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 3, 0, 0, 0, radio_choices_57, 4, 0 },
+    { RADIO_ID("decodeResponse"), "DTMF response", 3226, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 3, 0, 0, 0, radio_choices_58, 4, 0 },
+    { RADIO_ID("dtmfSpeed"), "DTMF speed", 3227, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 7, 0, 0, 0, radio_choices_59, 8, 0 },
+    { RADIO_ID("sidetone"), "DTMF sidetone", 3232, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 2, 1, 0, 0, radio_choices_60, 2, 0 },
+    { RADIO_ID("gnssOn"), "GNSS", 12390, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_61, 2, 0 },
+    { RADIO_ID("positionFormat"), "Coordinate format", 12391, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_62, 3, 0 },
+    { RADIO_ID("timeZone"), "Time zone", 12392, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_63, 25, 0 },
+    { RADIO_ID("speedUnit"), "Speed unit", 12393, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_64, 4, 0 },
+    { RADIO_ID("distanceUnit"), "Distance unit", 12394, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_65, 3, 0 },
+    { RADIO_ID("altitudeUnit"), "Altitude unit", 12395, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_66, 2, 0 },
+    { RADIO_ID("aprsOn"), "APRS", 12412, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_67, 2, 0 },
+    { RADIO_ID("siteType"), "Position source", 12411, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_68, 2, 0 },
     { "call", "Callsign", 12413, 6, RADIO_TEXT, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, 0, 0, 0 },
-    { "ssid", "SSID", 12419, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_70, 16, 0 },
-    { "symbolTable", "Symbol table", 12420, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_71, 2, 0 },
-    { "symbol", "Symbol index", 12502, 1, RADIO_NUMBER, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 255, 0, 0, 0 },
-    { "customInfo", "Beacon comment", 12437, 64, RADIO_TEXT, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, 0, 0, 0 },
-    { "micE", "Mic-E start", 12503, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_74, 2, 0 },
-    { "micType", "Mic-E type", 12504, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_75, 8, 0 },
-    { "reportVoltage", "Report voltage", 12523, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_76, 2, 0 },
-    { "reportSats", "Report satellites", 12524, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_77, 2, 0 },
-    { "reportMileage", "Report mileage", 12525, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_78, 2, 0 },
-    { "beaconInterval", "Beacon interval (seconds)", 12528, 2, RADIO_NUMBER, RADIO_GROUP_APRS_BEACON, 255, 0, 1, 65534, 0, 0, 0 },
-    { "route1", "Path 1", 12505, 8, RADIO_TEXT, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, 0, 0, 0 },
-    { "route1Count", "Path 1 hops", 12513, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_81, 10, 0 },
-    { "route2", "Path 2", 12514, 8, RADIO_TEXT, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, 0, 0, 0 },
-    { "route2Count", "Path 2 hops", 12522, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_83, 10, 0 },
-    { "forwardChannel", "Digipeater channel", 12530, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_84, 3, 0 },
-    { "digi1On", "Digipeater 1", 12531, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_85, 2, 0 },
-    { "digi1Name", "Digipeater 1 alias", 12532, 8, RADIO_TEXT, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, 0, 0, 0 },
-    { "digi2On", "Digipeater 2", 12540, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_87, 2, 0 },
-    { "digi2Name", "Digipeater 2 alias", 12541, 8, RADIO_TEXT, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, 0, 0, 0 },
-    { "forwardWait", "Forward delay", 12549, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_89, 10, 0 },
-    { "remotePassword", "Relay remote password", 12550, 8, RADIO_TEXT, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, 0, 0, 0 },
-    { "rxChannel", "APRS RX channel", 12558, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_91, 3, 0 },
-    { "txChannel", "APRS TX channel", 12559, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_92, 5, 0 },
-    { "pttPriority", "PTT priority", 12560, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_93, 2, 0 },
-    { "rxPopup", "RX popup", 12563, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_94, 2, 0 },
-    { "tx200", "200TX", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 16, 4, 0, 0, radio_choices_95, 2, 0 },
-    { "tx350", "350TX", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 8, 3, 0, 0, radio_choices_96, 2, 0 },
-    { "tx500", "500TX", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 4, 2, 0, 0, radio_choices_97, 2, 0 },
-    { "tx33cm", "900TX", 24578, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_98, 2, 0 },
-    { "amVolume", "AM volume level", 21391, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_99, 5, 0 },
-    { "ani", "ANI code", 6176, 3, RADIO_DTMF_FIXED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmfGroup", "DTMF group code", 6185, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 255, 0, 0, 0, radio_choices_101, 7, 0 },
-    { "dtmf1", "DTMF code 1", 6192, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf2", "DTMF code 2", 6208, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf3", "DTMF code 3", 6224, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf4", "DTMF code 4", 6240, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf5", "DTMF code 5", 6256, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf6", "DTMF code 6", 6272, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf7", "DTMF code 7", 6288, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "dtmf8", "DTMF code 8", 6304, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "botCode", "PTT ID start code", 6336, 16, RADIO_DTMF_LENGTH, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "eotCode", "PTT ID end code", 6352, 16, RADIO_DTMF_LENGTH, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
-    { "fixedLatitude", "Fixed latitude", 12401, 4, RADIO_DEGREES, RADIO_GROUP_GNSS, 255, 0, 0, 90000000, 0, 0, 0 },
-    { "latitudeSide", "Latitude direction", 12405, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_113, 2, 0 },
-    { "fixedLongitude", "Fixed longitude", 12396, 4, RADIO_DEGREES, RADIO_GROUP_GNSS, 255, 0, 0, 180000000, 0, 0, 0 },
-    { "longitudeSide", "Longitude direction", 12400, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_115, 2, 0 },
-    { "fixedAltitude", "Fixed altitude (m)", 12406, 4, RADIO_ALTITUDE, RADIO_GROUP_GNSS, 255, 0, -1000, 2147, 0, 0, 0 },
-    { "calUhf", "UHF calibration (Hz)", 21220, 2, RADIO_SIGNED16, RADIO_GROUP_RADIO, 255, 0, -32768, 32767, 0, 0, 0 },
-    { "calVhf", "VHF calibration (Hz)", 21222, 2, RADIO_SIGNED16, RADIO_GROUP_RADIO, 255, 0, -32768, 32767, 0, 0, 0 },
-    { "aOffset", "VFO A offset (10 Hz)", 3248, 4, RADIO_FREQUENCY, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 60000000, 0, 0, 0 },
-    { "bOffset", "VFO B offset (10 Hz)", 3252, 4, RADIO_FREQUENCY, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 60000000, 0, 0, 0 },
-    { "btInternalMic", "Bluetooth internal mic", 24576, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_121, 2, 0 },
-    { "btInternalSpeaker", "Bluetooth internal speaker", 24577, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_122, 2, 0 },
-    { "scanSpeed", "Scan Speed", 24579, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 0, radio_choices_123, 3, 0 },
-    { "squelchTail", "SQ Tail", 24580, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_124, 5, 0 },
-    { "rxFilter", "RX Filter", 24581, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_125, 3, 0 },
+    { RADIO_ID("ssid"), "SSID", 12419, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_70, 16, 0 },
+    { RADIO_ID("symbolTable"), "Symbol table", 12420, 1, RADIO_CHOICE, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, radio_choices_71, 2, 0 },
+    { RADIO_ID("symbol"), "Symbol index", 12502, 1, RADIO_NUMBER, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 255, 0, 0, 0 },
+    { RADIO_ID("customInfo"), "Beacon comment", 12437, 64, RADIO_TEXT, RADIO_GROUP_APRS_IDENTITY, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("micE"), "Mic-E start", 12503, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_74, 2, 0 },
+    { RADIO_ID("micType"), "Mic-E type", 12504, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_75, 8, 0 },
+    { RADIO_ID("reportVoltage"), "Report voltage", 12523, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_76, 2, 0 },
+    { RADIO_ID("reportSats"), "Report satellites", 12524, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_77, 2, 0 },
+    { RADIO_ID("reportMileage"), "Report mileage", 12525, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_78, 2, 0 },
+    { RADIO_ID("beaconInterval"), "Beacon interval (seconds)", 12528, 2, RADIO_NUMBER, RADIO_GROUP_APRS_BEACON, 255, 0, 1, 65534, 0, 0, 0 },
+    { RADIO_ID("route1"), "Path 1", 12505, 8, RADIO_TEXT, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("route1Count"), "Path 1 hops", 12513, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_81, 10, 0 },
+    { RADIO_ID("route2"), "Path 2", 12514, 8, RADIO_TEXT, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("route2Count"), "Path 2 hops", 12522, 1, RADIO_CHOICE, RADIO_GROUP_APRS_BEACON, 255, 0, 0, 0, radio_choices_83, 10, 0 },
+    { RADIO_ID("forwardChannel"), "Digipeater channel", 12530, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_84, 3, 0 },
+    { RADIO_ID("digi1On"), "Digipeater 1", 12531, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_85, 2, 0 },
+    { RADIO_ID("digi1Name"), "Digipeater 1 alias", 12532, 8, RADIO_TEXT, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("digi2On"), "Digipeater 2", 12540, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_87, 2, 0 },
+    { RADIO_ID("digi2Name"), "Digipeater 2 alias", 12541, 8, RADIO_TEXT, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("forwardWait"), "Forward delay", 12549, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_89, 10, 0 },
+    { RADIO_ID("remotePassword"), "Relay remote password", 12550, 8, RADIO_TEXT, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("rxChannel"), "APRS RX channel", 12558, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_91, 3, 0 },
+    { RADIO_ID("txChannel"), "APRS TX channel", 12559, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_92, 5, 0 },
+    { RADIO_ID("pttPriority"), "PTT priority", 12560, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_93, 2, 0 },
+    { RADIO_ID("rxPopup"), "RX popup", 12563, 1, RADIO_CHOICE, RADIO_GROUP_APRS_RELAY_ROUTING, 255, 0, 0, 0, radio_choices_94, 2, 0 },
+    { RADIO_ID("tx200"), "200TX", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 16, 4, 0, 0, radio_choices_95, 2, 0 },
+    { RADIO_ID("tx350"), "350TX", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 8, 3, 0, 0, radio_choices_96, 2, 0 },
+    { RADIO_ID("tx500"), "500TX", 3243, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 4, 2, 0, 0, radio_choices_97, 2, 0 },
+    { RADIO_ID("tx33cm"), "900TX", 24578, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_98, 2, 0 },
+    { RADIO_ID("amVolume"), "AM volume level", 21391, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_99, 5, 0 },
+    { RADIO_ID("ani"), "ANI code", 6176, 3, RADIO_DTMF_FIXED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmfGroup"), "DTMF group code", 6185, 1, RADIO_CHOICE, RADIO_GROUP_DTMF, 255, 0, 0, 0, radio_choices_101, 7, 0 },
+    { RADIO_ID("dtmf1"), "DTMF code 1", 6192, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf2"), "DTMF code 2", 6208, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf3"), "DTMF code 3", 6224, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf4"), "DTMF code 4", 6240, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf5"), "DTMF code 5", 6256, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf6"), "DTMF code 6", 6272, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf7"), "DTMF code 7", 6288, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("dtmf8"), "DTMF code 8", 6304, 16, RADIO_DTMF_TERMINATED, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("botCode"), "PTT ID start code", 6336, 16, RADIO_DTMF_LENGTH, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("eotCode"), "PTT ID end code", 6352, 16, RADIO_DTMF_LENGTH, RADIO_GROUP_DTMF, 255, 0, 0, 0, 0, 0, 0 },
+    { RADIO_ID("fixedLatitude"), "Fixed latitude", 12401, 4, RADIO_DEGREES, RADIO_GROUP_GNSS, 255, 0, 0, 90000000, 0, 0, 0 },
+    { RADIO_ID("latitudeSide"), "Latitude direction", 12405, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_113, 2, 0 },
+    { RADIO_ID("fixedLongitude"), "Fixed longitude", 12396, 4, RADIO_DEGREES, RADIO_GROUP_GNSS, 255, 0, 0, 180000000, 0, 0, 0 },
+    { RADIO_ID("longitudeSide"), "Longitude direction", 12400, 1, RADIO_CHOICE, RADIO_GROUP_GNSS, 255, 0, 0, 0, radio_choices_115, 2, 0 },
+    { RADIO_ID("fixedAltitude"), "Fixed altitude (m)", 12406, 4, RADIO_ALTITUDE, RADIO_GROUP_GNSS, 255, 0, -1000, 2147, 0, 0, 0 },
+    { RADIO_ID("calUhf"), "UHF calibration (Hz)", 21220, 2, RADIO_SIGNED16, RADIO_GROUP_RADIO, 255, 0, -32768, 32767, 0, 0, 0 },
+    { RADIO_ID("calVhf"), "VHF calibration (Hz)", 21222, 2, RADIO_SIGNED16, RADIO_GROUP_RADIO, 255, 0, -32768, 32767, 0, 0, 0 },
+    { RADIO_ID("aOffset"), "VFO A offset (10 Hz)", 3248, 4, RADIO_FREQUENCY, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 60000000, 0, 0, 0 },
+    { RADIO_ID("bOffset"), "VFO B offset (10 Hz)", 3252, 4, RADIO_FREQUENCY, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 60000000, 0, 0, 0 },
+    { RADIO_ID("btInternalMic"), "BT mic", 24576, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_121, 2, 0 },
+    { RADIO_ID("btInternalSpeaker"), "BT speaker", 24577, 1, RADIO_CHOICE, RADIO_GROUP_BLUETOOTH, 255, 0, 0, 0, radio_choices_122, 2, 0 },
+    { RADIO_ID("workMode"), "Work mode", 24583, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_123, 3, 0 },
+    { RADIO_ID("textSize"), "Text size", 24582, 1, RADIO_CHOICE, RADIO_GROUP_DISPLAY_BUTTONS, 255, 0, 0, 0, radio_choices_124, 3, 0 },
+    { RADIO_ID("scanSpeed"), "Scan Speed", 24579, 1, RADIO_CHOICE, RADIO_GROUP_VFO_SCAN, 255, 0, 0, 0, radio_choices_125, 3, 0 },
+    { RADIO_ID("squelchTail"), "SQ Tail", 24580, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_126, 5, 0 },
+    { RADIO_ID("rxFilter"), "RX Filter", 24581, 1, RADIO_CHOICE, RADIO_GROUP_RADIO, 255, 0, 0, 0, radio_choices_127, 3, 0 },
+#ifdef H9_SPEECH
+    { RADIO_ID("voice"), "Voice guidance", 24584, 1, RADIO_CHOICE, RADIO_GROUP_ACCESSIBILITY, 1, 0, 0, 0, radio_choices_128, 2, 0 },
+    { RADIO_ID("terse"), "Verbosity", 24584, 1, RADIO_CHOICE, RADIO_GROUP_ACCESSIBILITY, 2, 1, 0, 0, radio_choices_129, 2, 0 },
+    { RADIO_ID("muteChannels"), "Channel speech", 24584, 1, RADIO_CHOICE, RADIO_GROUP_ACCESSIBILITY, 4, 2, 0, 0, radio_choices_130, 2, 0 },
+    { RADIO_ID("muteMenus"), "Menu speech", 24584, 1, RADIO_CHOICE, RADIO_GROUP_ACCESSIBILITY, 8, 3, 0, 0, radio_choices_131, 2, 0 },
+    { RADIO_ID("contrast"), "High contrast", 24584, 1, RADIO_CHOICE, RADIO_GROUP_ACCESSIBILITY, 16, 4, 0, 0, radio_choices_132, 2, 0 },
+    { RADIO_ID("attenuation"), "Prompt volume", 24584, 1, RADIO_CHOICE, RADIO_GROUP_ACCESSIBILITY, 96, 5, 0, 0, radio_choices_133, 4, 0 },
+#endif
 };
+#undef RADIO_ID
 enum { RADIO_SETTING_COUNT = sizeof radio_settings / sizeof *radio_settings,
        RADIO_SETTING_GROUP_COUNT = sizeof radio_setting_groups / sizeof *radio_setting_groups };
 #endif

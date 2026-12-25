@@ -45,10 +45,21 @@ static unsigned read_rf(unsigned reg);
 #define RF_BUSY rf_busy
 #define RX_OPTIONS option_cache
 #include "radio_rx_options.c"
+#include "radio_33cm.h"
+#undef RADIO_33CM_REGION
+static uint8_t live_region;
+#define RADIO_33CM_REGION ((uintptr_t)&live_region)
 #include "radio_storage.c"
+static uint32_t prefs[3];
 
 int radio_vm_read(unsigned key, void *dst, unsigned length)
 {
+    if (key == TEXT_SIZE_VM || key == WORK_MODE_VM || key == 244) {
+        uint32_t *p = &prefs[key == 244 ? 2 : key == WORK_MODE_VM];
+        assert(length == sizeof *p);
+        memcpy(dst, p, length);
+        return *p ? 4 : -252;
+    }
     if (key == GNSS_SPEED_VM_KEY) {
         if (speed_length == sizeof speed_record) memcpy(dst, &speed_record, length);
         return speed_length;
@@ -79,6 +90,12 @@ void h9_rx_write(unsigned reg, unsigned value)
 
 int radio_vm_write(unsigned key, const void *src, unsigned length)
 {
+    if (key == TEXT_SIZE_VM || key == WORK_MODE_VM || key == 244) {
+        assert(length == 4);
+        if (skip_write) return -1;
+        memcpy(&prefs[key == 244 ? 2 : key == WORK_MODE_VM], src, length);
+        return 4;
+    }
     if (key == GNSS_SPEED_VM_KEY) {
         if (!skip_write) memcpy(&speed_record, src, length);
         speed_length = length;
@@ -350,6 +367,34 @@ static void test_pf_scan(void)
 int main(void)
 {
     test_pf_scan();
+#ifdef H9_SPEECH
+    assert(get(RADIO_ACCESS)==0);
+    for (unsigned i=0; i<128; ++i)
+        assert(set(RADIO_ACCESS,i)==RADIO_OK && get(RADIO_ACCESS)==i);
+    assert(set(RADIO_ACCESS,128)==RADIO_INVALID);
+    prefs[2]=0x12345678;
+    assert(set(RADIO_ACCESS,0)==RADIO_IO_ERROR && prefs[2]==0x12345678);
+    assert(!prefs[0] && !prefs[1]);
+#endif
+    assert(get(RADIO_TEXT_SIZE) == 0);
+    for (unsigned n = 0; n < 3; ++n) {
+        assert(set(RADIO_TEXT_SIZE, n) == RADIO_OK && get(RADIO_TEXT_SIZE) == n);
+        for (unsigned next = 0; next < 3; ++next) {
+            prefs[1] = 0;
+            live_region = n;
+            assert(get(RADIO_WORK_MODE) == n);
+            assert(set(RADIO_WORK_MODE, next) == RADIO_OK);
+            assert(get(RADIO_WORK_MODE) == next && radio_live_mode() == n);
+            assert(get(RADIO_TEXT_SIZE) == n);
+        }
+    }
+    assert(set(RADIO_WORK_MODE, 3) == RADIO_INVALID);
+    assert(set(RADIO_TEXT_SIZE, 3) == RADIO_INVALID);
+    skip_write = 1;
+    assert(set(RADIO_TEXT_SIZE, 0) == RADIO_IO_ERROR && get(RADIO_TEXT_SIZE) == 2);
+    skip_write = 0;
+    prefs[1] = 0x12000001;
+    assert(set(RADIO_WORK_MODE, 0) == RADIO_IO_ERROR && prefs[1] == 0x12000001);
     test_gnss_speed();
     test_vm();
     test_rf();

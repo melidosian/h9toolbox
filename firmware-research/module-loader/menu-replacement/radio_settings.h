@@ -1,5 +1,7 @@
 #ifndef RADIO_SETTINGS_H
 #define RADIO_SETTINGS_H
+
+enum { RADIO_TEXT_SIZE = 0x6006, RADIO_WORK_MODE = 0x6007, RADIO_ACCESS = 0x6008 };
 #include <stdint.h>
 
 enum radio_kind {
@@ -35,6 +37,7 @@ static inline unsigned radio_text_length(const struct radio_setting *s)
 { return s->length - (s->kind == RADIO_DTMF_TERMINATED || s->kind == RADIO_DTMF_LENGTH); }
 static inline int radio_is_signed(const struct radio_setting *s)
 { return s->kind == RADIO_ALTITUDE || s->kind == RADIO_SIGNED16; }
+unsigned radio_live_mode(void);
 unsigned radio_value(const struct radio_edit *edit);
 int radio_33cm_enabled(const struct radio_storage *storage);
 int radio_begin(const struct radio_storage *storage, const struct radio_setting *setting, struct radio_edit *edit);

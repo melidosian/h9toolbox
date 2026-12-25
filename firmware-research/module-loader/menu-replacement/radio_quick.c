@@ -4,6 +4,9 @@
 #include "radio_33cm.h"
 #include "radio_channels.h"
 #include "radio_system.h"
+#ifdef H9_SPEECH
+#include "radio_speech.h"
+#endif
 
 #ifndef RADIO_BYTE
 #define RADIO_BYTE(address) (*(volatile uint8_t *)(uintptr_t)(address))
@@ -32,7 +35,7 @@ static const struct quick_tile {
 } tiles[] = {
     { "POWER", 0, POWER, CYCLE },       { "SQUELCH", "squelch", 0, CHOICE }, { "TONE", 0, TX_TONE, CHOICE },
     { "RESUME", "scanMode", 0, CYCLE },            { "MONITOR", 0, TX_FREQ, MONITOR },   { "VOX", "voxGain", 0, VOX },
-    { "DUAL", "dualWatch", 0, CYCLE },  { "WIDTH", 0, WIDTH, CYCLE },       { "BRIGHT", "brightness", 0, CYCLE },
+    { "DUAL", "dualWatchEnabled", 0, CYCLE },  { "WIDTH", 0, WIDTH, CYCLE },       { "BRIGHT", "brightness", 0, CYCLE },
 };
 
 static unsigned active_target(void)
@@ -389,6 +392,9 @@ static __attribute__((noinline)) unsigned edit_tile(const struct h9_api *api, un
 
 int radio_quick_menu(const struct h9_api *api)
 {
+#ifdef H9_SPEECH
+    voice_home_stop();
+#endif
     if (!quick_allowed()) return 0;
 
     struct quick_input input = { .last = QUICK_TICK, .keys = { .sample = H9_KEY_BACK, .stable = H9_KEY_BACK } };

@@ -6897,3 +6897,106 @@ Checked 1.0.23, .24, .27, .28, .29, .32, .33, .38, .41 and 60 packaged
 Toolbox builds. A synthetic Chromium upload to local Wrangler Pages returned
 201. Both stored KV values matched the client digests and carried baseVersion
 1.0.38. No live upload or radio test.
+
+### 2026-12-24 · Browser TD-H9 simulator, routine-level checks
+
+- The front panel follows the black handheld in TIDRADIO's product photos. The view and menus are a behavioral model with a 160 × 128 framebuffer. The demo in dist/simulator/demos.mjs feeds the same input dispatch as manual operation. The default model ships without a radio image.
+- Verified the keypad scan at application offsets 0x514ac (.38) and 0x51484 (.41) with two virtual ADC ladders. The event table starts at 0xaf050, with 24-byte records. Checked frequency entry at 0x7deda / 0x7dba2 and TX decision branches beginning at 0x5acac / 0x5ac92 with simulated settings and band limits. The interpreter bounds individual routines and stops on unsupported operations. This does not emulate an RTOS boot, the actual menu renderer or external peripherals.
+- Node tests cover the built-in training model, stock .38, Toolbox .38 and local offline 0.2.0 on .41. The full guided input sequence also completed on 60 archived Toolbox packages. The .41 file stayed local. No hardware writes. A dual-watch test caught and corrected busy lock reacting to the inactive line in the model.
+- The local sample/mic path models speech filtering, limiting, FM deviation/discrimination and de-emphasis. Tone gates compare configured values. Signal strength, battery level, TX power and propagation are simulated. This cannot validate on-air performance. Browser preview infrastructure was unavailable, so interaction checks used a Node DOM adapter.
+
+### 2026-12-24 · Accessibility menu and shared browser renderer
+
+- The .41 offline default now builds the speech variant, with Accessibility
+  last in the root menu. A single Up from row one reaches it regardless of
+  app count. The existing text-size setting and six programmable key entries
+  appear in both folders and use identical offsets. Star is a per-visit override.
+- Speech options use a guarded VM 244 record tagged 0x48394100. Bits 0–6
+  encode enable, terse, mute channel, mute menu, high contrast and two
+  attenuation bits. All 128 values, invalid values and foreign-tag rejection
+  passed native tests. VM availability remains unverified on hardware.
+  Bounds reserve 0x29970–0x2997f after the label service for the flags and
+  side, channel and frequency snapshot. Automatic announcements reuse the
+  busy and RF gates. Gesture 1 must remain rejected. A separate internal
+  value outside the byte range identifies automatic changes.
+- Rebuilt private .41 speech target with menu 61,984 bytes, leaving 992 bytes
+  before stage 0xF9600. Host speech tests, .41 verification, native menu and
+  storage tests passed. No hardware tests, public .41 image or installer changes.
+- The browser uses the C menu, channel editor and LCD renderer through an
+  Asyncify board adapter. It loads the pinned released App Manager catalog
+  and can install 27 visible entries with real package and capacity checks.
+  Nine app loops compile to WASM and two views are modeled. Others install
+  only. Hardware services and the OS remain outside the simulation.
+
+### Simulator speaker startup
+
+- Start Web Audio on load and retry suspended playback on user interaction.
+  Speaker mute preserves the radio volume and leaves RX and TX processing active.
+  Microphone access remains opt-in. No firmware or resource flash changes.
+- All 16 simulator tests passed. The UI test models blocked autoplay, recovery
+  on pointer and keyboard input, and mute through the tour. Browser preview
+  relay timed out, so physical speaker playback remains unverified.
+
+### 0.2.0 English speech and simulator parity
+
+- H9SAY002 retains the read-only, four-page NOR cache and uses independent
+  differential blocks for 658 entries and 25,504 CMU letter-to-sound nodes.
+  The 2,678,260-byte resource fits the same 0xA20000–0xCC0000 slot. Existing
+  v1 packs still use the original spelling fallback. No live chip changes.
+- Unknown English words with vowels route to recorded phone sequences. Radio
+  identifiers adjacent to digits retain their individual characters. Manual
+  playback confirmed whole words for Prompt volume and the other accessibility
+  items. Phonetic names can sound robotic or inaccurate.
+- Pi32 measurement gives 1,808 bytes for the session, including 1,544 for the
+  speech engine and 1,068 for its pager. Offline .41 far menu is 62,824 bytes
+  with 152 bytes remaining before the stage. All four port41 tests passed.
+- The simulator uses the C reader in speech.wasm. The production voice pack,
+  synthetic NOR directory, C inputs and output are pinned. Nineteen simulator
+  tests and four speech tests passed. The native and browser PCM matched for
+  menu, status, callsign and unseen words. The simulated install verified
+  655 sectors. Interruption, PTT, VOX, RX and damaged page checks passed.
+- Test speech accepts local text. It does not fetch or send packets. APRS MSG
+  loads into module RAM at 0x29F00, overlapping the voice scratch region
+  beginning at 0x2A400. Live message readout still needs a handoff between
+  those owners. Target speech timing, RF isolation and physical speaker audio
+  remain untested. The browser preview relay timed out. Static site v5 matched
+  all 67 deployed files.
+
+### Simulator screen reader controls
+
+The existing filtered firmware row callback could return identical text when
+entering edit mode. The browser adapter now supplies page, ordinal, total,
+edit state and channel through a simulator-only callback. The channel picker
+identifies empty slots by number. The physical menu build has no callback.
+The shared menu and App Manager parity checks, simulator UI tests and 22
+native GCC host harnesses passed. No physical radio or Apple VoiceOver
+test was performed. See simulator/README.md for the Safari test sequence.
+
+### Integrated display and keypad accessibility
+
+Removed the alternate simulator layout, its toggle, share parameter and
+stored preference handling. The illustrated LCD activates display readback.
+The standard keys accept assistive clicks and keep pointer holds. The
+existing Controls dialog offers long-press actions and a browser shortcut
+preference. The unified input harness exercises pointer and click deduplication,
+standalone click events, menu selection, focus return and PTT release.
+
+### Browser audio session lifecycle
+
+The simulator now requests media playback before creating the audio context,
+primes it during interaction, separates RX and speech loading and restores
+playback after microphone release. The simulator suite passed 28 tests,
+including mock session transitions, late capture grants and interrupted audio.
+Physical iPhone speaker selection has not been verified.
+
+### Programmable buttons in Radio Settings
+
+Removed the six duplicate rows from the shared C Accessibility menu. Its
+seven rows end with Text size. Radio Settings → Display & buttons still
+uses offsets 3216 through 3221 for Top, PF1 and PF2 short and long presses.
+The Speak status action retains value 10. No settings migration is needed.
+
+Rebuilt the simulator and the offline 0.2.0 speech target using the local
+JieLi compiler. All 22 host harnesses and 29 simulator tests passed.
+The simulator exercises each assignment across a power cycle, checks the
+other five settings and activates Speak status. No physical radio was used.

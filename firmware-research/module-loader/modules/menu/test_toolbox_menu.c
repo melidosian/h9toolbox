@@ -17,6 +17,12 @@ static max_align_t preview_list_storage[2048 / sizeof(max_align_t) + 1];
 #include "toolbox_menu.c"
 
 #ifdef H9_RADIO_SETTINGS
+#ifdef H9_BASE_41
+unsigned radio_live_mode(void) { return 1; }
+#define EXTRA_MODE 1
+#else
+#define EXTRA_MODE 0
+#endif
 static unsigned applies, radio_edits, radio_writes, action_calls, last_action, fail_apply;
 static unsigned has_categories, omit_aprs, saw_aprs_unavailable;
 static unsigned saw_home, saw_radio, saw_general, saw_aprs, saw_blue, saw_yellow, saw_pink;
@@ -162,7 +168,7 @@ unsigned gfx_text(unsigned x, unsigned y, const char *text, unsigned max, unsign
         if (!strcmp(text, "APRS")) saw_aprs = 1;
         last_title_color = fg;
     }
-    if (y >= ROW_Y && y < ROW_Y + VISIBLE * ROW_H && x == 3 && !strcmp(text, "Menu color")) {
+    if (y >= ROW_Y && y < ROW_Y + VISIBLE * ROW_H && ((x == 3 && !strcmp(text, "Menu color")) || x == 8)) {
         if (bg && bg != UI_BG) {
             if (bg == menu_color(0)) saw_blue = fg == UI_TEXT;
             if (bg == menu_color(3)) saw_yellow = fg == UI_BG;
@@ -225,7 +231,10 @@ static unsigned count_reachable(const struct menu_list *list, unsigned page, uns
 static void test_unified(const struct menu_list *list)
 {
     unsigned seen = 0;
-    assert(count_reachable(list, MENU_HOME, &seen) == list->count);
+    assert(count_reachable(list, MENU_HOME, &seen) == list->count + list->sections[APPS].count);
+    assert(list->sections[APPS].count == 10);
+    for (unsigned j = 0; j < 10; ++j)
+        assert(menu_option(list, APPS, j).index == j + (j >= 2 ? 2 : 1));
     struct menu_view home = menu_view(list, MENU_HOME);
     assert(home.count == 8 && home.children[0] == RADIO_FOLDER &&
         home.children[1] == CHANNELS && home.children[2] == APRS_FOLDER);
@@ -252,9 +261,9 @@ static void test_unified(const struct menu_list *list)
     assert(run_menu(short_up) == 0 && menu_selection == row_position(MENU_HOME, 1));
     const struct press single_app[] = {{16, H9_KEY_MENU}, {36, H9_KEY_MENU}, {0, 0}};
     menu_selection = row_position(MENU_HOME, 5);
-    assert(run_menu(single_app) == 6 && menu_selection == row_position(APPS, 0));
+    assert(run_menu(single_app) == 1 && menu_selection == row_position(APPS, 0));
     const struct press again[] = {{16, H9_KEY_MENU}, {0, 0}};
-    assert(run_menu(again) == 6 && menu_selection == row_position(APPS, 0));
+    assert(run_menu(again) == 1 && menu_selection == row_position(APPS, 0));
 
     const struct press about[] = {{16, H9_KEY_1 + 7}, {36, H9_KEY_MENU}, {56, H9_KEY_MENU}, {0, 0}};
     menu_selection = row_position(MENU_HOME, 0);
@@ -263,14 +272,14 @@ static void test_unified(const struct menu_list *list)
     assert(run_menu(usb) == 0 && usb_updates == 1);
 
     const struct press mute[] = {
-        {16, H9_KEY_MENU}, {36, H9_KEY_UP}, {300, H9_KEY_MENU},
+        {16, H9_KEY_MENU},
         {330, H9_KEY_BACK}, {350, H9_KEY_BACK}, {370, H9_KEY_BACK}, {0, 0}
     };
     unsigned mute_position = position_of(list, APRS_MUTE, APRS_CONTROL);
     assert((mute_position >> 8 & 255) == APRS_CONFIG_PAGE);
     menu_selection = mute_position;
-    assert(run_menu(mute) == 0 && saves == 1 && stored.mute && saw_edit && saw_settings && saw_aprs);
-    assert(committed_at >= 300 && menu_selection == row_position(MENU_HOME, 2));
+    assert(run_menu(mute) == 0 && saves == 1 && stored.mute && !saw_edit && saw_settings && saw_aprs);
+    assert(committed_at < 36 && menu_selection == row_position(MENU_HOME, 2));
     fail_save = 1;
     menu_selection = mute_position;
     assert(run_menu(mute) == 0 && saves == 2 && stored.mute && saw_failure);
@@ -364,7 +373,7 @@ static void test_unified(const struct menu_list *list)
     unsigned beacon_position = position_of(list, APRS_BEACON_TYPE, APRS_CONTROL);
     assert(((beacon_position >> 8) & 255u) == APRS_BEACON_PAGE);
     const struct press select_type[] = {
-        {16,H9_KEY_MENU}, {36,H9_KEY_UP}, {56,H9_KEY_MENU},
+        {16,H9_KEY_MENU}, {36,H9_KEY_DOWN}, {56,H9_KEY_MENU},
         {76,H9_KEY_BACK}, {96,H9_KEY_BACK}, {116,H9_KEY_BACK}, {0,0}
     };
     for (unsigned type = BEACON_TIMED; type <= BEACON_SMART; ++type) {
@@ -379,7 +388,8 @@ static void test_unified(const struct menu_list *list)
     assert(!stored.tx_side && stored.tx_frequency == 15478500);
     menu_selection = tx_position;
     fail_save = 1;
-    assert(run_menu(select_type) == 0 && radio_image[0x310f] == 1);
+    const struct press select_b[] = {{16,H9_KEY_MENU}, {36,H9_KEY_DOWN}, {56,H9_KEY_MENU}, {0,0}};
+    assert(run_menu(select_b) == 0 && radio_image[0x310f] == 1);
     assert(!stored.tx_side && stored.tx_frequency == 15478500);
     fail_save = 0;
     const struct press resave[] = {
@@ -414,10 +424,10 @@ static void test_unified(const struct menu_list *list)
         {16,H9_KEY_MENU}, {46,H9_KEY_MENU}, {76,H9_KEY_BACK}, {106,H9_KEY_BACK}, {136,H9_KEY_BACK,70}, {0,0}
     };
     const struct press change_gnss[] = {
-        {16,H9_KEY_MENU}, {46,H9_KEY_DOWN}, {76,H9_KEY_MENU}, {106,H9_KEY_BACK}, {136,H9_KEY_BACK}, {166,H9_KEY_BACK}, {0,0}
+        {16,H9_KEY_MENU}, {46,H9_KEY_UP}, {76,H9_KEY_MENU}, {106,H9_KEY_BACK}, {136,H9_KEY_BACK}, {166,H9_KEY_BACK}, {0,0}
     };
     const struct press cancel_gnss[] = {
-        {16,H9_KEY_MENU}, {46,H9_KEY_DOWN}, {76,H9_KEY_BACK}, {106,H9_KEY_BACK}, {136,H9_KEY_BACK}, {166,H9_KEY_BACK}, {0,0}
+        {16,H9_KEY_MENU}, {46,H9_KEY_UP}, {76,H9_KEY_BACK}, {106,H9_KEY_BACK}, {136,H9_KEY_BACK}, {166,H9_KEY_BACK}, {0,0}
     };
     for (unsigned repeat = 0; repeat < 2; ++repeat) {
         menu_selection = speed_position;
@@ -435,10 +445,42 @@ static void test_unified(const struct menu_list *list)
     assert(run_menu(change_gnss) == 0 && radio_image[GNSS_SPEED_OFFSET] == GNSS_MS);
     assert(radio_writes == old_writes + 2 && applies == old_applies + 1);
 
+    /* Exercise the production draw paths with the host LCD bounds assertions. */
+    const struct press cycle_size[] = {{16,H9_KEY_MENU}, {36,H9_KEY_DOWN}, {56,H9_KEY_MENU}, {0,0}};
+    const struct press cancel_size[] = {{16,H9_KEY_MENU}, {36,H9_KEY_DOWN}, {56,H9_KEY_BACK}, {0,0}};
+    const struct press toggle[] = {{16,H9_KEY_MENU}, {0,0}};
+    unsigned size_row = position_of(list, radio_setting_by_id("textSize") - radio_settings, 0);
+    for (unsigned size = 0; size < 3; ++size) {
+        menu_selection = size_row;
+        assert(run_menu(cancel_size) == 0 && radio_image[RADIO_TEXT_SIZE] == size && menu_selection == size_row);
+        unsigned before = radio_image[3233];
+        menu_selection = position_of(list, 1, 0);
+        assert(run_menu(toggle) == 0 && radio_image[3233] == (before ^ 1));
+        assert(run_menu(toggle) == 0 && radio_image[3233] == before);
+        for (unsigned page = 0; page < FOLDER_COUNT; ++page) {
+            struct menu_view v = menu_view(list, page);
+            for (unsigned row = 0; row < v.count; ++row) {
+                struct menu_state st = { .digit = NO_DIGIT, .page = page, .selected = row,
+                                         .size = size, .accent = UI_ACCENT, .available = 1 };
+                draw_menu(&loader, list, &st, &v);
+                if (page < RADIO_FIRST || page >= MENU_GROUPS) continue;
+                struct menu_option o = menu_option(list, page, row);
+                if (o.action) continue;
+                const struct radio_setting *set = &radio_settings[o.index];
+                if (radio_is_text(set)) continue;
+                assert(!radio_begin(&radio_stock_storage, set, &st.radio_draft));
+                st.editing = 1;
+                draw_menu(&loader, list, &st, &v);
+            }
+        }
+        menu_selection = size_row;
+        assert(run_menu(cycle_size) == 0 && radio_image[RADIO_TEXT_SIZE] == (size+1)%3 && menu_selection == size_row);
+    }
+
     struct menu_list categorized;
     has_categories = 1;
     build_list(&categorized, &loader, sizeof names / sizeof *names);
-    assert(categorized.sections[GAMES].count == 2 && !categorized.sections[APPS].count);
+    assert(categorized.sections[GAMES].count == 2 && categorized.sections[APPS].count == 10);
 
     struct menu_list without_apps;
     const struct h9_api empty_bundle = { .version = 5 };
@@ -454,7 +496,7 @@ int main(void)
     struct menu_list list = { .count = 0 };
     build_list(&list, &loader, sizeof names / sizeof *names);
 #ifdef H9_RADIO_SETTINGS
-    assert(list.count == RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + 14);
+    assert(list.count == RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + EXTRA_MODE + 12);
     assert(!strcmp(radio_settings[menu_option(&list, RADIO_FIRST, 0).index].id, "squelch"));
 #elif defined(H9_RADIO_MENU_PREVIEW)
     assert(list.count == 122 && list.options[12].group == RADIO_FIRST);
@@ -472,7 +514,7 @@ int main(void)
     omit_station_list = 1;
     build_list(&list, &loader, sizeof names / sizeof *names);
 #ifdef H9_RADIO_SETTINGS
-    assert(list.count == RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + 17);
+    assert(list.count == RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + EXTRA_MODE + 15);
 #elif defined(H9_RADIO_MENU_PREVIEW)
     assert(list.count == 125);
 #else

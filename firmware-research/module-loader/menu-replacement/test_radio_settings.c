@@ -34,7 +34,7 @@ static const struct radio_setting *setting(const char *id)
 
 int main(void)
 {
-    assert(RADIO_SETTING_COUNT == 126);
+    assert(RADIO_SETTING_COUNT == 128);
     const struct radio_setting *speed = setting("speedUnit");
     assert(speed->offset == GNSS_SPEED_OFFSET && speed->choice_count == 4);
     assert(speed->choices[GNSS_MPH].value == GNSS_MPH && !strcmp(speed->choices[GNSS_MPH].label, "MPH"));

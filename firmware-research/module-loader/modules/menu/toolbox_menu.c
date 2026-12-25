@@ -1,3 +1,6 @@
+#ifdef H9_SPEECH
+#include "../../menu-replacement/radio_speech.h"
+#endif
 #include "key_ramp.h"
 /* The resident build uses the grouped list and keypad flow of Limehawk's
  * TD-H3 menu. The unified build organizes radio and Toolbox rows in folders. */
@@ -30,13 +33,13 @@ enum {
 #ifdef H9_RADIO_SETTINGS
 enum { RADIO_FIRST = GROUPS, RADIO_GROUPS = GROUPS + RADIO_SETTING_GROUP_COUNT };
 #ifdef H9_NATIVE_BLE_KISS
-#define RADIO_ROWS (RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + H9_MSG_DRAFT + 1)
+#define RADIO_ROWS (RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + H9_MSG_DRAFT + 2)
 #else
 #define RADIO_ROWS (RADIO_SETTING_COUNT + RADIO_ACTION_COUNT + H9_MSG_DRAFT)
 #endif
 #define MENU_GROUPS RADIO_GROUPS
 enum { MENU_HOME = MENU_GROUPS, RADIO_FOLDER, APRS_FOLDER, FOLDER_COUNT };
-enum { MENU_ACTION = 1, APRS_CONTROL, APRS_MESSAGE, USB_KISS };
+enum { MENU_ACTION = 1, APRS_CONTROL, APRS_MESSAGE, USB_KISS, BLE_PIN };
 enum { APRS_CONFIG_PAGE = RADIO_FIRST + RADIO_GROUP_APRS_IDENTITY,
        APRS_BEACON_PAGE = RADIO_FIRST + RADIO_GROUP_APRS_BEACON };
 #define MENU_POSITION_MAGIC H9_MENU_MAGIC
@@ -48,7 +51,12 @@ enum { RADIO_FIRST = GROUPS, RADIO_GROUPS = GROUPS + RADIO_CATEGORY_COUNT };
 #define RADIO_ROWS 0
 #define MENU_GROUPS GROUPS
 #endif
-enum { MAX_APPS = 64, MAX_ITEMS = MAX_APPS + APRS_SETTING_COUNT + 1 + RADIO_ROWS, HEADING = 0x8000 };
+#ifdef H9_SPEECH
+enum { ACCESS_ALIASES = 7 };
+#else
+enum { ACCESS_ALIASES = 0 };
+#endif
+enum { MAX_APPS = 64, MAX_ITEMS = MAX_APPS + APRS_SETTING_COUNT + 1 + RADIO_ROWS + ACCESS_ALIASES, HEADING = 0x8000 };
 #if defined(H9_RADIO_MENU_PREVIEW) || defined(H9_RADIO_SETTINGS)
 enum { ROW_Y = UI_TITLE_H, ROW_H = 14, VISIBLE = 6, ROW_WIDTH = 155, NO_DIGIT = 1000 };
 #else
@@ -96,6 +104,7 @@ struct menu_list {
 #ifdef H9_RADIO_SETTINGS
     struct menu_section { uint8_t first, count; } sections[MENU_GROUPS];
     unsigned aprs_launcher;
+    uint8_t installed[MAX_APPS];
 #else
     uint16_t rows[MAX_ITEMS + MENU_GROUPS];
     unsigned row_count;
@@ -103,7 +112,7 @@ struct menu_list {
 };
 #ifdef H9_RADIO_SETTINGS
 _Static_assert(MAX_ITEMS <= 255, "menu row index needs widening");
-_Static_assert(0x29F20u + sizeof(struct menu_list) <= 0x2B000u, "menu list exceeds its scratch window");
+_Static_assert(0x29F20u + sizeof(struct menu_list) <= 0x2A400u, "menu list exceeds its scratch window");
 #endif
 
 struct menu_state {
@@ -114,6 +123,7 @@ struct menu_state {
 #ifdef H9_RADIO_SETTINGS
     unsigned radio_changed, page, beacon_type, beacon_draft;
     uint16_t accent;
+    uint8_t size;
     struct radio_edit radio_draft;
     unsigned number, have_number, number_invalid;
 #endif
@@ -292,6 +302,13 @@ static void build_list(struct menu_list *list, const struct h9_api *api, unsigne
         unsigned heading = list->row_count;
         list->rows[list->row_count++] = (uint16_t)(HEADING | group);
 #endif
+#ifdef H9_RADIO_SETTINGS
+        if (group == APPS) {
+            for (unsigned i = 0; i < shown; ++i) list->installed[i] = apps[i].index;
+            list->sections[APPS].count = shown;
+            continue;
+        }
+#endif
         if (group == APRS_SETTINGS) {
 #ifndef H9_RADIO_SETTINGS
             for (unsigned i = 0; i < APRS_SETTING_COUNT; ++i) add_option(list, group, i);
@@ -316,6 +333,8 @@ static void build_list(struct menu_list *list, const struct h9_api *api, unsigne
         if (group == TOOLS) {
             add_option(list, group, 0);
             list->options[list->count - 1].action = USB_KISS;
+            add_option(list, group, 0);
+            list->options[list->count - 1].action = BLE_PIN;
         }
 #endif
 #else
@@ -338,8 +357,19 @@ static void build_list(struct menu_list *list, const struct h9_api *api, unsigne
 #ifdef H9_WITHOUT_33CM
             if (radio_settings[j].offset == RADIO_33CM_SETTING) continue;
 #endif
+#ifndef H9_BASE_41
+            if (radio_settings[j].offset == RADIO_WORK_MODE) continue;
+#endif
             if (radio_settings[j].group == i) add_option(list, group, j);
         }
+#ifdef H9_SPEECH
+        if (i == RADIO_GROUP_ACCESSIBILITY) {
+            /* Share only Text size with Display & buttons. */
+            for (unsigned j = 0; j < RADIO_SETTING_COUNT; ++j) {
+                if (radio_settings[j].offset == RADIO_TEXT_SIZE) add_option(list, group, j);
+            }
+        }
+#endif
         if (group == APRS_CONFIG_PAGE) add_aprs_control(list, group, APRS_MUTE);
         add_actions(list, group, radio_setting_groups[i]);
     }
@@ -349,11 +379,14 @@ static void build_list(struct menu_list *list, const struct h9_api *api, unsigne
 #ifdef H9_RADIO_SETTINGS
 static const struct menu_folder {
     const char *name;
-    uint8_t children[8]; /* page IDs plus one, with zero for unused slots */
+    uint8_t children[9]; /* page IDs plus one, with zero for unused slots */
 } folders[] = {
     [MENU_HOME - MENU_GROUPS] = { "H9 TOOLBOX", {
         RADIO_FOLDER + 1, CHANNELS + 1, APRS_FOLDER + 1, TOOLS + 1,
-        GAMES + 1, APPS + 1, DIAGNOSTICS + 1, SETUP + 1
+        GAMES + 1, APPS + 1, DIAGNOSTICS + 1, SETUP + 1,
+#ifdef H9_SPEECH
+        RADIO_FIRST + RADIO_GROUP_ACCESSIBILITY + 1
+#endif
     } },
     [RADIO_FOLDER - MENU_GROUPS] = { "RADIO SETTINGS", {
         RADIO_FIRST + RADIO_GROUP_RADIO + 1, RADIO_FIRST + RADIO_GROUP_VFO_SCAN + 1,
@@ -370,6 +403,7 @@ static const struct menu_folder {
 static const char *page_name(unsigned page)
 {
     if (page >= MENU_GROUPS) return folders[page - MENU_GROUPS].name;
+    if (page == APPS) return "ALL APPS";
     if (page == APRS) return "STATIONS & STATUS";
     if (page == APRS_CONFIG_PAGE) return "APRS SETTINGS";
     if (page == RADIO_FIRST + RADIO_GROUP_RADIO) return "GENERAL";
@@ -425,6 +459,7 @@ static unsigned menu_position(const struct menu_state *state)
 
 static struct menu_option menu_option(const struct menu_list *list, unsigned page, unsigned row)
 {
+    if (page == APPS) return (struct menu_option){APPS, list->installed[row], 0, 0};
     return list->options[list->sections[page].first + row];
 }
 
@@ -496,6 +531,9 @@ static const char *draw_row(const struct h9_api *api, const struct menu_list *li
         label = message_labels[option.index - H9_MSG_NEW];
         help = message_help[option.index - H9_MSG_NEW];
 #ifdef H9_NATIVE_BLE_KISS
+    } else if (option.action == BLE_PIN) {
+        label = "BLE PIN SETUP";
+        help = "ALLOW PIN PAIRING";
     } else if (option.action == USB_KISS) {
         label = "USB KISS";
         value = state->usb_kiss == 1 ? "ON" : state->usb_kiss == 2 ? "UNAVAILABLE" : "OFF";
@@ -549,6 +587,14 @@ static const char *draw_row(const struct h9_api *api, const struct menu_list *li
         help = tool ? tool->help : 0;
     }
     unsigned selected = item == state->selected;
+#ifdef H9_SPEECH
+    if (selected) {
+        /* Do not read arbitrary text, passwords or DTMF codes aloud. */
+        int hidden = !folder && !option.action && option.group >= RADIO_FIRST &&
+                     radio_is_text(&radio_settings[option.index]);
+        voice_row(label, hidden ? 0 : value, state->notice);
+    }
+#endif
 #ifdef H9_RADIO_SETTINGS
     uint16_t bg = selected ? (state->editing && !previewing_color(state) ? UI_EDIT : accent) : UI_BG;
     uint16_t label_ink = selected ? (menu_luma(bg) >= 820 ? UI_BG : UI_TEXT) : UI_TEXT;
@@ -557,6 +603,34 @@ static const char *draw_row(const struct h9_api *api, const struct menu_list *li
     uint16_t bg = selected ? (state->editing ? UI_EDIT : UI_ACCENT) : UI_BG;
     uint16_t label_ink = selected ? UI_BG : UI_TEXT;
     uint16_t value_ink = selected ? UI_BG : UI_ACCENT;
+#endif
+#ifdef H9_RADIO_SETTINGS
+    if (state->size) {
+        unsigned big = state->size == 2;
+        unsigned height = selected ? (big ? 84 : 52) : 17;
+        gfx_fill(0, y, 160, height, bg);
+        unsigned len = text_length(label);
+        unsigned line = y + 1;
+        if (!selected && len > 13) {
+            gfx_text(2, y + 4, label, 26, 1, label_ink, bg);
+            return 0;
+        }
+        if (len > 13) {
+            unsigned at = 13;
+            while (at && label[at] != ' ') --at;
+            if (!at || len - at > 14) at = 13;
+            gfx_text(2, line, label, at, 2, label_ink, bg);
+            label += at + (label[at] == ' ');
+            line += 17;
+        } else if (selected) line += big ? 12 : 5;
+        gfx_text(2, line, label, 13, 2, label_ink, bg);
+        if (selected) {
+            unsigned n = text_length(value);
+            unsigned scale = big && n <= 8 ? 3 : n <= 13 ? 2 : 1;
+            gfx_text(2, y + (big ? 48 : 35), value, 158/(6*scale), scale, value_ink, bg);
+        }
+        return selected ? help : 0;
+    }
 #endif
     gfx_fill(0, y, ROW_WIDTH, ROW_H, bg);
     unsigned n = text_length(value);
@@ -570,6 +644,21 @@ static const char *draw_row(const struct h9_api *api, const struct menu_list *li
     return selected ? help : 0;
 }
 
+#ifdef H9_RADIO_SETTINGS
+/* Indexed numeric settings still support direct digits and inline adjustment. */
+static int choice_page(const struct radio_setting *setting)
+{
+    if (setting->kind != RADIO_CHOICE) return 0;
+    for (unsigned i = 0; i < setting->choice_count; ++i) {
+        const char *p = setting->choices[i].label;
+        if (*p < '0' || *p > '9') return 1;
+        while (*p >= '0' && *p <= '9') ++p;
+        if (*p) return 1;
+    }
+    return 0;
+}
+#endif
+
 static void draw_menu(const struct h9_api *api, const struct menu_list *list, const struct menu_state *state
 #ifdef H9_RADIO_SETTINGS
                       , const struct menu_view *view
@@ -580,6 +669,9 @@ static void draw_menu(const struct h9_api *api, const struct menu_list *list, co
     unsigned total = view->count, row = state->selected, rows = total;
     const char *title = page_name(state->page);
     uint16_t accent = previewing_color(state) ? menu_color(radio_value(&state->radio_draft)) : state->accent;
+#ifdef H9_SPEECH
+    if (voice_options() & VOICE_CONTRAST) accent = UI_TEXT;
+#endif
     uint16_t ink = menu_ink(accent);
 #else
     struct menu_option option = list->options[state->selected];
@@ -588,6 +680,9 @@ static void draw_menu(const struct h9_api *api, const struct menu_list *list, co
     uint16_t accent = UI_ACCENT, ink = UI_ACCENT;
 #endif
     unsigned item = state->selected + 1;
+#ifdef H9_SIM_READER
+    H9_SIM_READER(title, item, total, state->editing, 0);
+#endif
 #ifdef H9_RADIO_MENU_PREVIEW
     char count[] = { '0' + item / 100, '0' + item / 10 % 10, '0' + item % 10, '/',
                      '0' + total / 100, '0' + total / 10 % 10,
@@ -614,6 +709,75 @@ static void draw_menu(const struct h9_api *api, const struct menu_list *list, co
     gfx_text(UI_LEFT, UI_TITLE_Y, title, sizeof count > 6 ? 18 : 20, 1, ink, UI_BG);
     gfx_text(H9_WIDTH - sizeof count * 6 + 1, UI_TITLE_Y, count, sizeof count - 1, 1, ink, UI_BG);
 
+#ifdef H9_RADIO_SETTINGS
+    if (state->editing && state->page >= RADIO_FIRST) {
+        struct menu_option current = menu_option(list, state->page, row);
+        int beacon = current.action == APRS_CONTROL && current.index == APRS_BEACON_TYPE;
+        const struct radio_edit *edit = &state->radio_draft;
+        const struct radio_setting *set = edit->setting;
+        if (beacon || (!current.action && choice_page(set))) {
+            unsigned n = beacon ? BEACON_TYPE_COUNT : set->choice_count;
+            unsigned cursor = beacon ? state->beacon_draft : 0;
+            unsigned saved = beacon ? state->beacon_type : (edit->original[0] & set->mask) >> set->shift;
+            if (!beacon) {
+                for (unsigned j = 0; j < n; ++j)
+                    if (set->choices[j].value == radio_value(edit)) cursor = j;
+            }
+#ifdef H9_SPEECH
+            voice_row(beacon ? "Beacon type" : set->label,
+                      beacon ? radio_beacon_label(cursor) : set->choices[cursor].label, state->notice);
+#endif
+            unsigned size = !beacon && set->offset == RADIO_TEXT_SIZE ? cursor : state->size;
+            unsigned visible = size == 2 ? 1 : size ? 3 : 5;
+            unsigned start = cursor > visible/2 ? cursor - visible/2 : 0;
+            if (start + visible > n) start = n > visible ? n - visible : 0;
+            gfx_fill(0, 0, 160, 128, UI_BG);
+            gfx_text(2, 4, beacon ? "BEACON TYPE" : set->label, 26, 1, ink, UI_BG);
+            for (unsigned k = start; k < n && k - start < visible; ++k) {
+                const char *v = beacon ? radio_beacon_label(k) : set->choices[k].label;
+                unsigned scale = size && text_length(v) <= 12 ? (size == 2 && text_length(v) <= 7 ? 3 : 2) : 1;
+                unsigned y = size == 2 ? 46 : 18 + (k - start) * (size ? 28 : 17);
+                uint16_t bg = k == cursor ? (!beacon && previewing_color(state) ? accent : UI_EDIT) : UI_BG;
+                uint16_t fg = menu_luma(bg) >= 820 ? UI_BG : UI_TEXT;
+                gfx_fill(0, y, 160, scale * 8 + 2, bg);
+                if ((beacon ? k : set->choices[k].value) == saved) {
+                    for (unsigned x = 0; x < 5; ++x)
+                        gfx_fill(1 + x*scale, y+1 + (x < 2 ? 3+x : 7-x)*scale, scale, scale, fg);
+                }
+                gfx_text(6*scale+2, y+1, v, 158/(6*scale)-1, scale, fg, bg);
+            }
+            const char *hint = size == 2 ? "UP/DOWN TO CHANGE" : "CHECK = SAVED";
+#ifdef H9_BASE_41
+            if (!beacon && set->offset == RADIO_WORK_MODE) {
+                static const char *const active[] = {"LIVE NORMAL", "LIVE HAM", "LIVE GMRS"};
+                unsigned live = radio_live_mode();
+                hint = live < 3 ? active[live] : "UNKNOWN MODE";
+            }
+#endif
+            if (size == 2) {
+                const char *current = beacon ? radio_beacon_label(saved) : "?";
+                if (!beacon) for (unsigned j = 0; j < n; ++j)
+                    if (set->choices[j].value == saved) current = set->choices[j].label;
+                gfx_text(2, 85, "SAVED", 5, 1, UI_HINT, UI_BG);
+                gfx_text(40, 85, current, 20, 1, UI_TEXT, UI_BG);
+            }
+            gfx_text(2,105,state->notice ? state->notice : hint,26,1,ink,UI_BG);
+            gfx_text(2,117,"MENU SAVE   BACK CANCEL",26,1,UI_TEXT,UI_BG);
+            return;
+        }
+    }
+    if (state->size) {
+        gfx_fill(0, ROW_Y, 160, 128-ROW_Y, UI_BG);
+        if (state->size==1) {
+            if (row || total > 2) draw_row(api, list, state, view, accent, row ? row-1 : total-1, ROW_Y);
+            if (total > 2 || (!row && total == 2)) draw_row(api, list, state, view, accent, (row+1)%total, ROW_Y+69);
+        }
+        draw_row(api,list,state,view,accent,row,ROW_Y+(state->size==1 ? 17 : 0));
+        if (state->notice) gfx_text(2, 103, state->notice, 26, 1, ink, UI_BG);
+        gfx_text(2,112,state->editing ? "SAVE   CANCEL" : "MENU     BACK",13,2,UI_TEXT,UI_BG);
+        return;
+    }
+#endif
     unsigned top = row < VISIBLE / 2 ? 0 : row - VISIBLE / 2;
     unsigned limit = rows > VISIBLE ? rows - VISIBLE : 0;
     if (top > limit) top = limit;
@@ -693,6 +857,39 @@ static int apply_radio(const struct h9_api *loader, struct menu_state *state)
     state->radio_changed = 0;
     return 1;
 }
+
+static void save_radio_setting(const struct h9_api *loader, const struct h9_runtime_api *api,
+                               struct menu_state *state)
+{
+    int result = radio_save(&radio_stock_storage, &state->radio_draft);
+    if (!result) {
+        unsigned offset = state->radio_draft.setting->offset;
+#ifdef H9_SPEECH
+        if (offset == RADIO_ACCESS) voice_apply();
+#endif
+        if (offset == RADIO_TEXT_SIZE) state->size = radio_value(&state->radio_draft);
+        if (state->radio_draft.wrote && offset < 0x6000 &&
+            !(offset == GNSS_SPEED_OFFSET && radio_value(&state->radio_draft) == GNSS_MPH))
+            state->radio_changed = 1;
+        if (previewing_color(state))
+            state->accent = menu_color(radio_value(&state->radio_draft));
+        state->editing = 0;
+        state->notice = offset == RADIO_WORK_MODE ? "RESTART TO APPLY" : "SAVED";
+        /* Only an explicit TX channel save may retarget Smart. */
+        if (offset == 0x310F && state->available && state->saved.armed &&
+            !state->saved.timed && apply_radio(loader, state)) {
+            struct ts_settings next = state->draft;
+            if (!aprs_select_tx(&next) || next.tx_setting != radio_value(&state->radio_draft))
+                state->notice = "CHECK APRS TX CHANNEL";
+            else if (!aprs_settings_save(loader, api, &next, &state->saved))
+                state->notice = "RESAVE SMART BEACON";
+            else {
+                state->draft = state->saved;
+                state->dirty = 0;
+            }
+        }
+    } else state->notice = result == RADIO_CONFLICT ? "CHANGED ELSEWHERE: REOPEN" : "SETTINGS SAVE FAILED";
+}
 #endif
 
 unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
@@ -720,6 +917,7 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
         menu_open(list, &state, &view, saved_page, saved_row & 0xffu);
     else menu_open(list, &state, &view, MENU_HOME, 0);
     MENU_SELECTION = menu_position(&state);
+    radio_stock_storage.read(RADIO_TEXT_SIZE, &state.size, 1);
     state.accent = saved_menu_color();
 #define DRAW_MENU() draw_menu(loader, list, &state, &view)
 #define ITEM_COUNT view.count
@@ -783,6 +981,11 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
         }
 
         unsigned key = h9_key_ramp(&input, h9_key(), now, !state.editing);
+#ifdef H9_SPEECH
+        voice_tick(key,now);
+        if (key && !state.editing && voice_shortcut(key)) { last_key = now; continue; }
+        unsigned was_editing = state.editing;
+#endif
         if (key) {
             last_key = now;
             redraw = 1;
@@ -850,9 +1053,9 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                     if (state.editing) {
 #ifdef H9_RADIO_SETTINGS
                         if (option.action == APRS_CONTROL && option.index == APRS_BEACON_TYPE) {
-                            state.beacon_draft = (state.beacon_draft + (direction > 0 ? 1 : BEACON_TYPE_COUNT - 1)) % BEACON_TYPE_COUNT;
+                            state.beacon_draft = (state.beacon_draft + (direction < 0 ? 1 : BEACON_TYPE_COUNT - 1)) % BEACON_TYPE_COUNT;
                         } else if (option.group >= RADIO_FIRST && option.action != APRS_CONTROL) {
-                            if (radio_adjust(&state.radio_draft, direction)) state.notice = "CHECK VALUE";
+                            if (radio_adjust(&state.radio_draft, choice_page(state.radio_draft.setting) ? -direction : direction)) state.notice = "CHECK VALUE";
                             state.have_number = 0;
                             state.number_invalid = 0;
                         } else
@@ -888,32 +1091,7 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                     } else if (option.group >= RADIO_FIRST && option.action != APRS_CONTROL) {
                         if (key == H9_KEY_BACK) state.editing = 0;
                         else if (state.number_invalid) state.notice = "VALUE OUT OF RANGE";
-                        else {
-                            int result = radio_save(&radio_stock_storage, &state.radio_draft);
-                            if (!result) {
-                                unsigned offset = state.radio_draft.setting->offset;
-                                if (state.radio_draft.wrote && offset < 0x6000 &&
-                                    !(offset == GNSS_SPEED_OFFSET && radio_value(&state.radio_draft) == GNSS_MPH))
-                                    state.radio_changed = 1;
-                                if (previewing_color(&state))
-                                    state.accent = menu_color(radio_value(&state.radio_draft));
-                                state.editing = 0;
-                                state.notice = "SAVED";
-                                /* Only an explicit TX channel save may retarget Smart. */
-                                if (offset == 0x310F && state.available && state.saved.armed &&
-                                    !state.saved.timed && apply_radio(loader, &state)) {
-                                    struct ts_settings next = state.draft;
-                                    if (!aprs_select_tx(&next) || next.tx_setting != radio_value(&state.radio_draft))
-                                        state.notice = "CHECK APRS TX CHANNEL";
-                                    else if (!aprs_settings_save(loader, api, &next, &state.saved))
-                                        state.notice = "RESAVE SMART BEACON";
-                                    else {
-                                        state.draft = state.saved;
-                                        state.dirty = 0;
-                                    }
-                                }
-                            } else state.notice = result == RADIO_CONFLICT ? "CHANGED ELSEWHERE: REOPEN" : "SETTINGS SAVE FAILED";
-                        }
+                        else save_radio_setting(loader, api, &state);
                     } else
 #endif
                     {
@@ -925,10 +1103,7 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                     } else {
 #endif
                     save_pending(loader, api, &state);
-#ifdef H9_NATIVE_BLE_KISS
-                    if (option.action == APRS_CONTROL && option.index == APRS_MUTE)
-                        ((void (*)(void))H9_BLE_PIN_ENTRY)();
-#endif
+
                     state.editing = 0;
 #ifdef H9_RADIO_SETTINGS
                     }
@@ -951,7 +1126,13 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                             state.beacon_draft = state.beacon_type;
                             state.editing = 1;
                         }
-                    } else state.editing = 1;
+                    } else {
+                        state.notice = aprs_setting_adjust(api, option.index, &state.draft, 1);
+                        if (!state.notice) {
+                            state.dirty = 1;
+                            save_pending(loader, api, &state);
+                        }
+                    }
 #else
                 } else if (key == H9_KEY_MENU && option.group == APRS_SETTINGS) {
                     if (!state.available) state.available = read_settings(api, &state);
@@ -983,6 +1164,9 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                             gfx_wait_release();
                         }
 #ifdef H9_NATIVE_BLE_KISS
+                    } else if (option.action == BLE_PIN) {
+                        ((void (*)(void))H9_BLE_PIN_ENTRY)();
+                        state.notice = "PIN SETUP ENABLED";
                     } else if (option.action == USB_KISS) {
                         if (apply_radio(loader, &state)) {
                             unsigned mode = usb_kiss_mode(1);
@@ -997,7 +1181,16 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
                         const struct radio_setting *setting = &radio_settings[option.index];
                         if (!radio_is_text(setting)) {
                             int result = radio_begin(&radio_stock_storage, setting, &state.radio_draft);
-                            if (!result) { state.editing = 1; state.have_number = state.number_invalid = 0; }
+                            if (!result) {
+                                state.have_number = state.number_invalid = 0;
+                                if (setting->choice_count == 2 &&
+                                    ((setting->offset == RADIO_ACCESS && setting->mask != 2) ||
+                                    ((same_text(setting->choices[0].label,"Off") || same_text(setting->choices[0].label,"OFF")) &&
+                                    (same_text(setting->choices[1].label,"On") || same_text(setting->choices[1].label,"ON")))) &&
+                                    !radio_adjust(&state.radio_draft, 1))
+                                    save_radio_setting(loader, api, &state);
+                                else state.editing = 1;
+                            }
                             else state.notice = "SETTINGS READ FAILED";
                         } else {
                             int result = radio_editor(&radio_stock_storage, setting);
@@ -1032,6 +1225,10 @@ unsigned toolbox_menu(const struct h9_api *loader, unsigned count)
             }
         }
         if (redraw) {
+#ifdef H9_SPEECH
+            if (was_editing && key == H9_KEY_BACK && !state.editing && !state.notice)
+                state.notice = "CANCELLED";
+#endif
             SAVE_POSITION();
             DRAW_MENU();
         }

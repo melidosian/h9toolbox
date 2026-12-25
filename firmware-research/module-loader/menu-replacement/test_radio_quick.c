@@ -169,6 +169,12 @@ int main(void)
         PRESS(2), RELEASE, PRESS(2), RELEASE, PRESS(2), RELEASE, PRESS(2), RELEASE,
         PRESS(H9_KEY_MENU), RELEASE, PRESS(H9_KEY_BACK), RELEASE, PTT
     };
+    const unsigned char dual[] = { RELEASE, PRESS(9), RELEASE, PTT };
+    image[3235] = 0x82;
+    run(dual);
+    assert(image[3235] == 0x86);
+    run(dual);
+    assert(image[3235] == 0x82);
     run(settings);
     assert(settings_opens == 1 && ram[KEY_QUEUE_COUNT] == 1 && ram[KEY_QUEUE_FIRST] == STOCK_MENU);
     image[3239] = 0x43;

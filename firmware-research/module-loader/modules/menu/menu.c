@@ -1,3 +1,6 @@
+#ifdef H9_SPEECH
+#include "../../menu-replacement/radio_speech.h"
+#endif
 #include "key_ramp.h"
 /* H9 Toolbox module menu (module 0 of the bundle).
  *
@@ -109,6 +112,9 @@ unsigned module_main(const struct h9_api *api, unsigned entry_arg)
     unsigned modules = count > 1 ? count - 1 : 0;
 #endif
 
+#ifdef H9_SPEECH
+    voice_home_stop();
+#endif
     /* A module asked for another one: run it without showing the menu. */
     volatile struct h9_request *rq = H9_REQUEST;
     if (rq->magic != H9_REQUEST_MAGIC) vfo_restore_pending(api->read);   /* opened by hold Back: the tracker is stopped */
@@ -128,7 +134,13 @@ unsigned module_main(const struct h9_api *api, unsigned entry_arg)
         }
     }
 #ifdef H9_GROUPED_MENU
+#ifdef H9_SPEECH
+    voice_enter(api);
+#endif
     unsigned module = toolbox_menu(api, count);
+#ifdef H9_SPEECH
+    voice_leave();
+#endif
     return module ? module : return_to_radio();
 #else
     /* Visible modules: names starting with '.' are helper screens that other

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H9 Toolbox • Speech listening test</title>
+<style>
+:root{color-scheme:dark;--mint:#8af0c7;--ink:#e9f6f8;--line:#365563}
+*{box-sizing:border-box}
+body{background:#0c1a22;color:var(--ink);font:1.125rem/1.5 system-ui,sans-serif;margin:auto;max-width:44rem;padding:clamp(1rem,5vw,2.8rem)}
+header{display:flex;align-items:center;gap:1rem;justify-content:space-between;color:var(--mint);font-weight:700;font-size:.92rem;letter-spacing:.075em;text-transform:uppercase}
+h1,h2{line-height:1.15;letter-spacing:-.03em;margin:1rem 0 .5rem}
+h1{font-size:clamp(2.1rem,7vw,3.4rem)}h2{font-size:1.4rem}
+p{margin:.5rem 0 1rem;color:#c0d9e1}
+section{border-top:1px solid var(--line);margin-top:1.6rem;padding-top:.55rem}
+input,button,select{padding:.75rem 1rem;min-height:3rem;font:inherit;color:inherit;border:1px solid #7297a6;background:#16303c;border-radius:.55rem;max-width:100%}
+button{cursor:pointer;font-weight:650}button:hover{border-color:var(--mint)}
+button.primary{background:var(--mint);color:#0b2523;border-color:transparent}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:4px solid #ffd886;outline-offset:4px}
+label{display:block;font-weight:600;margin:.6rem 0 .4rem}
+input,select{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:.7rem;margin:.9rem 0}
+#caption{border-left:.3rem solid var(--mint);background:#122b36;min-height:4rem;padding:1rem;letter-spacing:.02em;overflow-wrap:anywhere}
+footer{margin:1.4rem 0;color:#b8d5df;font-size:1rem}
+</style>
+<header><span>H9 Toolbox</span><span>0.2.0 · Offline</span></header>
+<main>
+<h1>Voice guidance</h1>
+<p>Listen to the experimental radio voice. Each new selection interrupts playback. Press Escape to stop.</p>
+<div id="caption">Loading the voice pack…</div>
+<div class="row"><button class="primary" id="report" disabled>Speak status</button><button id="stop">Stop speech</button></div>
+<section>
+<h2>Try the buttons</h2>
+<p>On the radio, Speak status is an optional action for a short or long press of Top, PF1 or PF2. These examples use sample settings.</p>
+<div class="row">
+<button data-line="SIDE B FREQUENCY 434.525">VFO B</button>
+<button data-line="SQUELCH 3 SAVED">Save squelch</button>
+<button data-line="DISPLAY TEXT SIZE LARGE">Text size</button>
+<button data-line="Prompt volume half">Prompt volume</button>
+<button data-line="Meet me at the trailhead after lunch.">Message example</button>
+<button data-line="CANCELLED">Cancel</button>
+</div></section>
+<section>
+<h2>Try a channel name</h2>
+<p id="hint">The new English voice pack sounds out unfamiliar words. Callsigns and digits stay distinct. Use English letters, digits and common radio symbols.</p>
+<form id="custom">
+<label for="name">Channel 12 name</label>
+<input id="name" maxlength="32" value="Cross Mountain" aria-describedby="hint" pattern="[A-Za-z0-9 @+.\/%&amp;\-]*">
+<label for="detail">Announcement</label>
+<select id="detail"><option value="2">Full · number, name and frequency</option><option value="1">Terse · name only</option></select>
+<div class="row"><button class="primary">Play channel</button></div>
+</form>
+</section>
+<section>
+<h2>Try a message</h2>
+<form id="sample"><label for="body">English text</label>
+<input id="body" maxlength="100" value="Meet me at the park after lunch." required>
+<button>Read aloud</button></form>
+</section>
+</main>
+<footer>Uses the H9 speech engine and recorded clips. No microphone, network, account or radio connection. Timing and speaker quality may differ on hardware.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const decode = b64 => Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+const caption = $('caption');
+let engine, ram, context, playing, generation = 0;
+function stop(){
+  generation++;
+  if(playing){ playing.onended=null; playing.stop(); playing.disconnect(); playing=null; }
+}
+function silence(){stop(); caption.textContent='Speech stopped.';}
+$('stop').onclick=silence;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')silence()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+async function speak(text){
+  stop();
+  const key=generation;
+  try{
+    if(!engine) throw Error('Voice pack unavailable. Open this file in a browser with WebAssembly.');
+    context ??= new (window.AudioContext || window.webkitAudioContext)();
+    await context.resume();
+    if(generation!==key)return;
+    const bytes=new TextEncoder().encode(text+'\0');
+    if(bytes.length>160)throw Error('Please shorten the channel name.');
+    ram.set(bytes,engine.input());
+    engine.begin();
+    const blocks=[];
+    for(let p;(p=engine.chunk());){
+      if(blocks.length>11025) throw Error('Please shorten the channel name.');
+      blocks.push(new Int16Array(ram.buffer,p,64).slice());
+    }
+    if(!blocks.length) throw Error('Enter a channel name with letters or numbers.');
+    const audio=context.createBuffer(1,blocks.length*64,11025), pcm=audio.getChannelData(0);
+    let i=0;
+    for(const block of blocks)for(const sample of block)pcm[i++]=sample/32768;
+    playing=context.createBufferSource();
+    playing.buffer=audio; playing.connect(context.destination);
+    playing.onended=()=>{playing.disconnect(); playing=null;};
+    caption.textContent=text;
+    playing.start();
+  }catch(e){caption.textContent=e.message;}
+}
+$('report').onclick=()=>speak('Side A channel 12 Cross Mountain 145.470 battery 50 % power low dual watch on APRS on');
+for(const b of document.querySelectorAll('[data-line]'))b.onclick=()=>speak(b.dataset.line);
+$('sample').onsubmit=e=>{e.preventDefault();speak($('body').value.trim())};
+$('custom').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('name').value.trim();
+  speak($('detail').value==='1' && name ? name : 'Side A channel 12 '+name+' 145.470');
+};
+try{
+  engine=new WebAssembly.Instance(new WebAssembly.Module(decode('__ENGINE__'))).exports;
+  ram=new Uint8Array(engine.memory.buffer);
+  ram.set(decode('__IMAGE__'),engine.image());
+  if(!engine.mount()) throw Error();
+  caption.textContent='Ready. Select a sample to listen.';
+  $('report').disabled=false;
+}catch(e){caption.textContent='Open the downloaded file in a browser with WebAssembly.';}
+</script>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eff2f4">
+<title>TD-H9 Simulator · H9 Toolbox</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+ <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v4m6-10v16m7-21v26m7-20v14m6-9v4"/></svg>H9 Toolbox</div>
+ <span class="crumb">Simulator</span>
+ <div class="actions">
+ <button id="guide" aria-label="Controls, long presses and keyboard shortcuts" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg><span>Controls</span></button>
+ <button id="share"><svg viewBox="0 0 24 24"><path d="M9 14l6-5m-5 0 3-3a4 4 0 1 1 6 6l-3 3m-2 0-3 3a4 4 0 1 1-6-6l3-3"/></svg>Share demo</button>
+ </div>
+</header>
+<main>
+ <section class="bench" aria-label="Interactive TD-H9 handheld">
+ <h2 class="sr">Radio controls</h2>
+ <span id="displayText" hidden></span>
+ <span id="pttHelp" hidden>Hold to transmit, or activate for three seconds. Activate again to stop. Simulation only.</span>
+ <div class="device">
+  <div class="antenna"></div><div class="neck"></div>
+  <button data-key="power" aria-label="Power" aria-pressed="true" title="Power on or off. Scroll to change volume" class="dial"></button>
+  <div class="loop"></div><div class="back"></div><div class="frame"></div><div class="texture"></div>
+  <div class="shoulder"></div><div class="logo" aria-hidden="true">TIDRΛDIO<i></i></div>
+  <div class="glass"><canvas width="160" height="128" id="lcd" aria-hidden="true"></canvas>
+   <button id="repeatDisplay" aria-label="Read radio display" aria-describedby="displayText" title="Read radio display"></button>
+  </div>
+  <div class="vents"><div></div><div></div></div>
+  <div id="face"></div><div class="mic-hole"></div>
+  <div id="pad"></div>
+  <div class="led"></div>
+  <button data-key="top" class="edge top" aria-label="Top programmable button"><span>TOP</span></button>
+  <button data-key="ptt" class="edge ptt" aria-label="PTT, push to talk" aria-describedby="pttHelp" aria-pressed="false"><span>PTT</span></button>
+  <button data-key="pf1" class="edge pf1" aria-label="PF1 programmable button"><span>PF1</span></button>
+  <button data-key="pf2" class="edge pf2" aria-label="PF2 programmable button"><span>PF2</span></button>
+  <div class="rocker"><button data-key="plus" aria-label="Volume up">+</button><button data-key="minus" aria-label="Volume down">−</button></div>
+  <div class="jack"></div>
+ </div>
+ <div class="sr" id="reader" role="status" aria-live="polite" aria-atomic="true"></div>
+</section>
+<section class="panel" aria-label="Simulator controls">
+ <div class="title"><div><div class="eyebrow">TIDRADIO</div><h1>TD-H9</h1></div><span class="pill" id="state"></span></div>
+ <div class="firm"><div><b id="build">Toolbox 0.2.0</b><span id="version">Built-in model</span></div>
+ <button id="apps" aria-haspopup="dialog">App Manager</button><button id="load" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Load firmware</button></div>
+ <section class="tour">
+  <div class="tourline"><div class="eyebrow">GUIDED DEMO</div><span id="step"></span></div>
+  <h2 id="chapter">Get to know the H9</h2>
+  <p id="caption" aria-live="polite" aria-atomic="true">Watch a short walkthrough, then take over the controls. Or start by pressing any key on the radio.</p>
+  <div id="track"></div>
+  <div class="transport"><button id="play" class="primary">Play demo</button><button id="skip" hidden>Take over</button><button id="restart" aria-label="Restart demo"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg></button></div>
+ </section>
+ <section class="signal">
+ <div class="line"><h2>Signal path</h2><button id="sound" aria-label="Mute simulator audio" aria-pressed="false">Mute</button></div>
+ <div id="path" aria-hidden="true"></div>
+ <div class="meter"><canvas id="wave" width="780" height="106" aria-hidden="true"></canvas><span id="level"></span></div>
+ <div class="line"><button id="rx">Test receive</button><button id="microphone" aria-pressed="false">Use microphone</button><button id="monitor" disabled>Replay TX</button></div>
+ <details id="speech">
+ <summary>Test speech</summary>
+ <form id="speechForm">
+ <label for="phrase">English message or channel name</label>
+ <input id="phrase" maxlength="100" required pattern=".*[A-Za-z0-9].*" value="Meet me at the park after lunch." autocomplete="off">
+ <div class="line"><button class="primary" id="readPhrase" type="submit">Read aloud</button><button type="button" id="stopPhrase">Stop</button></div>
+ <small>Local preview only. Nothing is saved or transmitted.</small>
+ </form>
+ </details>
+ <details id="tune"><summary>Test station &amp; diagnostics</summary>
+ <div class="fields">
+ <label>Signal (MHz)<input id="mhz" type="number" min="18" max="600" step=".00001" placeholder="Follow radio"></label>
+ <label>Signal level <output id="strength"></output><input type="range" id="dbm" min="-135" max="-50" value="-85"></label>
+ <label>Transmitted tone<select id="tone"></select></label>
+ <label>Speaker volume<input id="volume" type="range" min="0" max="10" value="6"></label>
+ </div>
+ <div id="diagnostics"></div>
+ </details>
+ </section>
+ <div class="foot">Simulation only · No RF output<button id="reset">Reset radio</button></div>
+</section>
+</main>
+<dialog id="info" aria-labelledby="dialogTitle"><button class="close" aria-label="Close">×</button><div id="content"></div></dialog>
+<div id="toast" role="status" aria-atomic="true"></div>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

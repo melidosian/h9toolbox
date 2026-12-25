@@ -21,6 +21,7 @@ cases = [
     ("menu", [], [f"{MODULE}/modules/menu/test_toolbox_menu.c"]),
     ("preview", ["-DH9_RADIO_MENU_PREVIEW"], [f"{MODULE}/modules/menu/test_toolbox_menu.c"]),
     ("unified", ["-DH9_RADIO_SETTINGS"], [f"{MODULE}/modules/menu/test_toolbox_menu.c", f"{RADIO}/radio_settings.c", f"{RADIO}/radio_actions_catalog.c", f"{RADIO}/radio_aprs.c"]),
+    ("unified41", ["-DH9_RADIO_SETTINGS", "-DH9_BASE_41"], [f"{MODULE}/modules/menu/test_toolbox_menu.c", f"{RADIO}/radio_settings.c", f"{RADIO}/radio_actions_catalog.c", f"{RADIO}/radio_aprs.c"]),
     ("settings", [], [f"{RADIO}/test_radio_settings.c", f"{RADIO}/radio_settings.c"]),
     ("editor", [], [f"{RADIO}/test_radio_editor.c", f"{RADIO}/radio_editor.c", f"{RADIO}/radio_settings.c"]),
     ("channels", [], [f"{RADIO}/test_radio_channels.c", f"{RADIO}/radio_channels.c", f"{RADIO}/radio_settings.c"]),
@@ -31,6 +32,7 @@ cases = [
     ("scan", ["-DH9_TOOLBOX_SPECTRUM"], [f"{RADIO}/test_radio_scan.c"]),
     ("spectrum-ui", ["-DH9_TOOLBOX_SPECTRUM", "-Os", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections"],
      [f"{RADIO}/test_radio_spectrum_ui.c", f"{RADIO}/radio_spectrum_ui.c", f"{RADIO}/radio_scan.c"]),
+    ("access-storage", ["-DH9_SPEECH"], [f"{RADIO}/test_radio_rx_options.c"]),
     ("rx-options", [], [f"{RADIO}/test_radio_rx_options.c"]),
     ("system", ["-DH9_RESIDENT_TX"], [f"{RADIO}/test_radio_system.c", f"{RADIO}/radio_system.c", f"{RADIO}/radio_settings.c"]),
 ]

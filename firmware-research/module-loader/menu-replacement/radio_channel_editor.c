@@ -2,6 +2,9 @@
 #include "key_ramp.h"
 #include "radio_channels.h"
 #include "channel_labels_native.h"
+#ifdef H9_SPEECH
+#include "radio_speech.h"
+#endif
 
 enum { LONG_NAME_ROW = 14, MEMORY_FIELDS = RADIO_CHANNEL_FIELDS + 1, LONG_NAME_BYTES = 32, MEMORIES = 199 };
 
@@ -44,8 +47,15 @@ static unsigned channel_key(struct h9_key_ramp *input, unsigned scroll)
 {
     unsigned key;
     do {
+#ifdef H9_SPEECH
+        h9_delay(voice_delay());
+#else
         h9_delay(20);
+#endif
         key = h9_key_ramp(input, h9_key(), CHANNEL_TICK, scroll);
+#ifdef H9_SPEECH
+        voice_tick(key,CHANNEL_TICK);
+#endif
     } while (!key);
     return key;
 }
@@ -75,6 +85,9 @@ int radio_channel_editor(const struct radio_storage *storage, uint16_t accent)
         }
         draw_frame = target;
         unsigned count = target ? MEMORY_FIELDS + 3 : MEMORIES;
+#ifdef H9_SIM_READER
+        H9_SIM_READER(target ? "Channel settings" : "Select channel", selected, count, editing, target);
+#endif
         unsigned top = selected < 3 ? 1 : selected - 2;
         if (top + 4 > count) top = count - 4;
         for (unsigned row = 0; row < 5; ++row) {
@@ -104,6 +117,10 @@ int radio_channel_editor(const struct radio_storage *storage, uint16_t accent)
             } else text = field == MEMORY_FIELDS + 1 ? "STORE VFO A" :
                           field == MEMORY_FIELDS + 2 ? "STORE VFO B" : "DELETE CHANNEL";
             unsigned active = selected == field;
+#ifdef H9_SPEECH
+            if (active && !target && !notice) voice_memory(field,value);
+            else if (active) voice_row(text,value,notice ? notice : confirm ? "Confirm" : 0);
+#endif
             uint16_t bg = active ? (editing ? UI_EDIT : accent) : UI_BG;
             uint16_t fg = active && menu_luma(bg) >= 820 ? UI_BG : UI_TEXT;
             gfx_fill(0, 40 + row * 12, H9_WIDTH, 12, bg);
@@ -117,6 +134,9 @@ int radio_channel_editor(const struct radio_storage *storage, uint16_t accent)
         unsigned key = channel_key(&input, !editing && !confirm);
         if (!target && notice) gfx_fill(0, 105, H9_WIDTH, 8, UI_BG);
         notice = 0;
+#ifdef H9_SPEECH
+        if (key == H9_KEY_BACK && (editing || confirm)) notice = "CANCELLED";
+#endif
         if (editing) {
             if (key == H9_KEY_BACK) editing = 0;
             else if (key == H9_KEY_UP || key == H9_KEY_DOWN) {
